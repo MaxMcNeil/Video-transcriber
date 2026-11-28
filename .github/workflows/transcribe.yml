@@ -58,8 +58,8 @@ jobs:
       - name: Installer ffmpeg et le téléchargement
         run: |
           if ! command -v ffmpeg >/dev/null; then
-            sudo apt-get update -qq
-            sudo apt-get install -y -qq ffmpeg >/dev/null
+            { timeout 180 sudo apt-get update -qq || true; }
+            timeout 600 sudo apt-get install -y -qq ffmpeg >/dev/null
           fi
           pip install -q -U "yt-dlp[default]"
 
