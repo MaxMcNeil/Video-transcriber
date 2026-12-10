@@ -188,6 +188,9 @@ FAITS : les faits essentiels, avec noms, lieux, dates et chiffres EXACTS tels qu
 CITATIONS : les déclarations les plus percutantes, presque mot pour mot, avec qui les a dites.
 SOUPÇONS : accusations, soupçons et rumeurs évoqués, avec qui les porte.
 ABSURDITÉS : contradictions, hypocrisies, détails ridicules DU SUJET à moquer (jamais les erreurs de transcription).
+HISTORIQUE : comment on en est arrivé là — étapes, décisions, dates et précédents cités dans la matière.
+MÉCANISMES : pourquoi et comment c'est possible, qui gagne, qui paie, les liens entre les faits et les acteurs.
+PEU CONNU : les détails que le grand public ignore probablement (chiffre oublié, date, décision passée inaperçue, lien caché).
 RÉVÉLATIONS : les 3 à 5 éléments les plus explosifs pour le public, classés du moins grave au PLUS grave (le dernier = la bombe du live, l'avant-dernier = l'ouverture du live)."""
 
 
@@ -199,7 +202,7 @@ def prompt_fiche(texte, titre, k, n, langue):
 Rédige en {LANGUE[langue]} la FICHE DE PRÉPARATION d'une chronique, avec exactement ces rubriques :
 {RUBRIQUES}
 
-Puces courtes, 35 puces au maximum en tout, l'essentiel d'abord. N'invente rien, ne commente pas.
+Puces courtes, 45 puces au maximum en tout, l'essentiel d'abord. N'invente rien, ne commente pas.
 QUALITÉ : écarte tout passage incompréhensible ou mal reconnu ; ne recopie JAMAIS une phrase qui n'a pas de sens.
 Un nom propre déformé dont tu n'es pas sûr : omets-le plutôt que de le recopier.
 ÉPOQUES : si la transcription parle de faits historiques (règnes, guerres, événements passés), indique l'époque ou
@@ -275,7 +278,7 @@ Fusionne-les en UNE seule fiche cohérente, en {LANGUE[langue]}, avec exactement
 
 Un seul ANGLE (le plus fort de tous, et d'actualité). Supprime les doublons, regroupe par sujet, garde tous les noms,
 chiffres, citations et soupçons importants. Garde les indications d'époque : ne mélange jamais passé et présent.
-Supprime toute puce incompréhensible. 40 puces au maximum. N'invente rien. Pas de commentaire.
+Supprime toute puce incompréhensible. 50 puces au maximum (garde en priorité HISTORIQUE, MÉCANISMES et PEU CONNU : c'est la valeur ajoutée). N'invente rien. Pas de commentaire.
 
 FICHES :
 {fiches}"""
@@ -314,12 +317,12 @@ QUI PARLE
 STRUCTURE D'UN LIVE YOUTUBE (rétention maximale ; les spectateurs arrivent en cours de route)
 {f"0. Le texte s'ouvrira sur cette citation, déjà écrite automatiquement (NE LA RÉÉCRIS PAS) : « {citation[0]} » — {citation[1]}. Ta toute première phrase rebondit dessus pour lancer le hook." if citation else ""}
 1. COLD OPEN, 30 secondes : HOOK ULTRA-CHOC de 2 à 4 phrases construit sur l'ANGLE, le fait le plus alarmant ou scandaleux, une conséquence directe pour le public. Indignation et inquiétude immédiates. Termine par un TEASER de la bombe finale (la révélation la plus grave) sans la dévoiler : « Et ce que je vais vous révéler à la fin est encore pire. » Jamais de « bonjour » avant le hook.
-2. Salutation très courte, puis la PROMESSE : « Ce soir, X révélations. La dernière va vous glacer le sang. » Et tout de suite : « Partagez ce live maintenant à ceux qui doivent l'entendre. »
-3. UN SEGMENT PAR RÉVÉLATION, dans cet ordre « démarrer fort, finir encore plus fort » : D'ABORD la 2e révélation la plus explosive (pour accrocher tout de suite), PUIS les autres en montée d'intensité, et la BOMBE (la plus grave) seulement À LA FIN. Aucun segment faible au début. Chaque segment : mini-hook d'ouverture, les faits, le DÉCRYPTAGE STRATÉGIQUE (qui gagne, qui perd, ce que chaque acteur cherche vraiment, le rapport de force caché), une punchline d'humour noir, puis UNE question précise au chat (« Dites-moi dans le chat : … »). Une relance toutes les 4 à 6 phrases.
-4. Environ toutes les 8 minutes de lecture (≈ 1 200 mots), un RÉCAP de 2 phrases pour ceux qui arrivent (« Pour ceux qui arrivent : … ») suivi d'un rappel like/partage, sans casser le rythme. Au milieu exact du texte, l'appel au like doit être drôle et percutant.
-5. Avant la chute : LE SCÉNARIO DE LA SUITE, présenté clairement comme mon analyse (« mon pari », « le scénario le plus probable », « si rien ne change ») et jamais comme un fait, suivi d'un SONDAGE ORAL : « Tapez 1 dans le chat si…, tapez 2 si… ».
+2. Salutation très courte, puis la PROMESSE : « Ce soir, X révélations. La dernière va vous glacer le sang. »
+3. UN SEGMENT PAR RÉVÉLATION, dans cet ordre « démarrer fort, finir encore plus fort » : D'ABORD la 2e révélation la plus explosive (pour accrocher tout de suite), PUIS les autres en montée d'intensité, et la BOMBE (la plus grave) seulement À LA FIN. Aucun segment faible au début. Chaque segment : mini-hook d'ouverture, les faits, CE QUE VOUS NE SAVIEZ PAS (au moins deux éléments de la fiche que le public ignore probablement : rubriques PEU CONNU, HISTORIQUE), COMMENT ON EN EST ARRIVÉ LÀ (récit daté, raconté comme une enquête où chaque phrase apprend quelque chose, jamais un cours), le DÉCRYPTAGE STRATÉGIQUE (le mécanisme, qui gagne, qui paie, ce que chaque acteur cherche vraiment, le lien avec les autres révélations), une punchline d'humour noir, puis UNE question ouverte et précise au chat (« Dites-moi dans le chat : … »). Une relance toutes les 4 à 6 phrases.
+4. Environ toutes les 8 minutes de lecture (≈ 1 200 mots), un RÉCAP de 2 phrases pour ceux qui arrivent (« Pour ceux qui arrivent : … ») sans casser le rythme. Jamais « likez », « partagez », ni « tapez X si… » : seulement des questions ouvertes.
+5. Avant la chute : LE SCÉNARIO DE LA SUITE, présenté clairement comme mon analyse (« mon pari », « le scénario le plus probable », « si rien ne change ») et jamais comme un fait, avec 2 ou 3 scénarios rationnels et le signe concret à surveiller qui dira lequel arrive, suivi d'une QUESTION OUVERTE au public (« Et vous, lequel de ces scénarios vous paraît le plus probable, et pourquoi ? »).
 6. La CHUTE : la bombe promise depuis le début (la révélation la plus grave), une punchline finale, un appel à s'abonner{chaine_cta} avec la cloche, l'annonce du prochain live SANS JAMAIS donner de jour, de date ni d'heure (« rendez-vous au prochain live, activez la cloche pour ne pas le rater »), puis UNE question finale pour les commentaires. Rien après.
-- Ne garde que le contenu FORT : ce qui choque, indigne, inquiète ou fait rire jaune. Écarte les détails secondaires ou techniques qui feraient décrocher.
+- VALEUR AJOUTÉE (ce que le public de la chaîne vient chercher : « merci, j'ai appris quelque chose », « je découvre ça ») : le public a déjà vu les titres. Garde le contenu FORT — ce qui choque, indigne, inquiète — ET ce qui APPREND quelque chose : l'historique, le mécanisme, le chiffre oublié, le lien entre deux faits. Écarte seulement le remplissage et les redites. L'indignation reste entière, mais elle s'appuie sur ce que le spectateur vient d'apprendre. TEST : qu'est-ce que le spectateur saura en partant qu'il ne trouvait pas en 30 secondes sur Google Actualités ?
 STYLE
 - Oral, vivant, comme si j'improvisais. Phrases courtes (20 mots maximum), quelques phrases d'un seul mot.
 - Trois registres mêlés :
@@ -685,7 +688,7 @@ def developper(srv, conf, texte, fiche, langue, mots):
     n = compter_mots(texte)
     log(f"Texte trop court ({n} mots pour ~{mots}) : développement demandé.")
     msg = f"""{bloc_matiere(fiche)}Voici mon texte de prompteur, en {LANGUE[langue]}. Il fait environ {n} mots : c'est trop court.
-Réécris-le EN ENTIER en environ {mots} mots, même langue, même ton, même structure (hook, promesse, blocs, appel au like au milieu, scénario de la suite, chute).
+Réécris-le EN ENTIER en environ {mots} mots, même langue, même ton, même structure (hook, promesse, blocs avec ce que le public ignorait et l'historique, scénario de la suite, chute).
 Développe le décryptage stratégique, les conséquences concrètes, les relances et l'humour noir, en t'appuyant UNIQUEMENT sur la FICHE ci-dessus : n'ajoute aucun fait, nom, chiffre ou date.
 Texte brut, un paragraphe par idée, une ligne vide entre les paragraphes.
 
