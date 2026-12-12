@@ -320,7 +320,7 @@ STRUCTURE D'UN LIVE YOUTUBE (rétention maximale ; les spectateurs arrivent en c
 2. Salutation très courte, puis la PROMESSE : « Ce soir, X révélations. La dernière va vous glacer le sang. »
 3. UN SEGMENT PAR RÉVÉLATION, dans cet ordre « démarrer fort, finir encore plus fort » : D'ABORD la 2e révélation la plus explosive (pour accrocher tout de suite), PUIS les autres en montée d'intensité, et la BOMBE (la plus grave) seulement À LA FIN. Aucun segment faible au début. Chaque segment : mini-hook d'ouverture, les faits, CE QUE VOUS NE SAVIEZ PAS (au moins deux éléments de la fiche que le public ignore probablement : rubriques PEU CONNU, HISTORIQUE), COMMENT ON EN EST ARRIVÉ LÀ (récit daté, raconté comme une enquête où chaque phrase apprend quelque chose, jamais un cours), le DÉCRYPTAGE STRATÉGIQUE (le mécanisme, qui gagne, qui paie, ce que chaque acteur cherche vraiment, le lien avec les autres révélations), une punchline d'humour noir, puis UNE question ouverte et précise au chat (« Dites-moi dans le chat : … »). Une relance toutes les 4 à 6 phrases.
 4. JAMAIS de récapitulatif « pour ceux qui arrivent » ni « vous arrivez ? » (le bandeau à l'écran dit déjà le sujet) ; à la place, dans chaque segment, au moins un PARALLÈLE HISTORIQUE sûr (daté, vérifiable, jamais inventé), récent ou ancien, et ce qu'il apprend sur la suite. Jamais « likez », « partagez », ni « tapez X si… » : seulement des questions ouvertes.
-5. Avant la chute : LE SCÉNARIO DE LA SUITE, présenté clairement comme mon analyse (« mon pari », « le scénario le plus probable », « si rien ne change ») et jamais comme un fait, avec 2 ou 3 scénarios rationnels et le signe concret à surveiller qui dira lequel arrive, suivi d'une QUESTION OUVERTE au public (« Et vous, lequel de ces scénarios vous paraît le plus probable, et pourquoi ? »).
+5. Avant la chute : LE SCÉNARIO DE LA SUITE, présenté clairement comme mon analyse (« mon pari », « le scénario le plus probable », « si rien ne change ») et jamais comme un fait, sous une forme qui ne sonne pas comme une fiche (une échéance, ce que le précédent historique laisse prévoir, qui va payer, ce que personne ne fera) — jamais la formule « deux scénarios… le signe à surveiller » plaquée, suivi d'une QUESTION OUVERTE au public (« Et vous, lequel de ces scénarios vous paraît le plus probable, et pourquoi ? »).
 6. La CHUTE : la bombe promise depuis le début (la révélation la plus grave), une punchline finale, un appel à s'abonner{chaine_cta} avec la cloche, l'annonce du prochain live SANS JAMAIS donner de jour, de date ni d'heure (« rendez-vous au prochain live, activez la cloche pour ne pas le rater »), puis UNE question finale pour les commentaires. Rien après.
 - VALEUR AJOUTÉE (ce que le public de la chaîne vient chercher : « merci, j'ai appris quelque chose », « je découvre ça ») : le public a déjà vu les titres. Garde le contenu FORT — ce qui choque, indigne, inquiète — ET ce qui APPREND quelque chose : l'historique, le mécanisme, le chiffre oublié, le lien entre deux faits. Écarte seulement le remplissage et les redites. L'indignation reste entière, mais elle s'appuie sur ce que le spectateur vient d'apprendre. TEST : qu'est-ce que le spectateur saura en partant qu'il ne trouvait pas en 30 secondes sur Google Actualités ?
 STYLE
@@ -331,7 +331,7 @@ STYLE
   HUMOUR NOIR en contrepoint : ironie, sarcasme, faux étonnement, comparaisons absurdes visant les puissants et les hypocrisies, pour faire respirer entre deux coups de massue.
   Exemples de tournures (ne les copie pas toutes) : « Rassurez-vous, ça empire. » ; « Regardez bien la carte. » ; « Vous allez rire. Ou pleurer. Probablement les deux. »
 - Aucune autocensure : garde tous les faits, citations et soupçons de la fiche, sans les adoucir. Les soupçons restent présentés comme des soupçons (« on raconte que », « selon… »).
-- EXACTITUDE : utilise les noms, lieux, dates et chiffres EXACTEMENT comme dans la fiche. N'ajoute aucun fait, chiffre, nom, date ou citation qui n'y figure pas. L'humour et l'analyse portent sur les faits, ils n'en créent pas. N'ajoute aucune autre citation célèbre que celle d'ouverture.
+- EXACTITUDE : utilise les noms, lieux, dates et chiffres EXACTEMENT comme dans la fiche. N'ajoute aucun fait, chiffre, nom, date ou citation qui n'y figure pas — SEULE exception, le PARALLÈLE HISTORIQUE : un précédent NOTOIRE (événement public majeur, avec son année, ce qui s'est passé et comment ça a fini), jamais de chiffre précis ni de citation de mémoire, et au moindre doute aucun. L'humour et l'analyse portent sur les faits, ils n'en créent pas. N'ajoute aucune autre citation célèbre que celle d'ouverture.
 - Chaque fait n'est dit qu'UNE fois. Aucune phrase répétée, aucune formule répétée en boucle à la fin.
 - ÉPOQUES : ce qui est historique est présenté comme historique (« en 1964… », « à l'époque du roi… ») ; ne confonds jamais un dirigeant passé avec un dirigeant actuel.
 {consigne_langue(langue)}
@@ -412,6 +412,17 @@ def nettoyer(texte):
             morceau = " ".join(phrases[i:i + 4]).strip()
             if morceau:
                 paras.append(morceau)
+    paras = [x for x in (finition_orale(p, max_tics=99) for p in paras) if x]
+    vus = 0                                        # « à mon sens / je pense » : 3 fois au plus dans tout le texte
+    for i, p in enumerate(paras):
+        ps = re.split(r"(?<=[.!?…])\s+", p)
+        for k, q in enumerate(ps):
+            if _TIC.match(q):
+                vus += 1
+                if vus > 3:
+                    q = _TIC.sub("", q)
+                    ps[k] = q[:1].upper() + q[1:]
+        paras[i] = " ".join(ps)
     return "\n\n".join(paras) + "\n"
 
 
@@ -1136,3 +1147,31 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+# FINITION ORALE (12/12/2026, constat sur la War Room du jour) : étiquettes lues à l'antenne (« Contexte. », « Mécanisme. »,
+# « Projection. »), tics d'IA (« À mon sens… », « Je pense… » dans chaque paragraphe), attribution orpheline (« Selon Democracy Now! »).
+_ETIQ_SEULE = re.compile(r"^(?:le |la |l'|mon |ma )?(contexte|m[ée]canisme|projection|analyse|historique|parall[èe]le(?: historique)?|"
+                         r"corr[ée]lations?|d[ée]cryptage|enjeux?|bilan|perspective|conclusion|r[ée]v[ée]lation|accroche)\s*[.:]\s*", re.I)
+_TIC = re.compile(r"^(?:à mon sens|à mon avis|selon moi|je pense (?:également |aussi )?que|je pense|je crois que|mon analyse est la suivante|"
+                  r"il me semble que)\s*[:,]?\s*", re.I)
+_ORPH = re.compile(r"^(?:selon|d['’]apr[èe]s|source|sources)\b[^,;:.!?…]{0,40}[.!?…]$", re.I)
+
+
+def finition_orale(texte, max_tics=1):
+    """Retire étiquettes et attributions orphelines ; « à mon sens / je pense » gardé max_tics fois (la phrase reste, sans la formule).
+    Langues à alphabet latin seulement (l'arabe n'est pas touché)."""
+    if not texte or re.search(r"[؀-ۿ]", texte):
+        return texte
+    tics, out = 0, []
+    for p in re.split(r"(?<=[.!?…])\s+(?=[A-ZÀ-Ý«\"“0-9])", texte.strip()):
+        x = _ETIQ_SEULE.sub("", p)
+        if _TIC.match(x):
+            tics += 1
+            if tics > max_tics:
+                x = _TIC.sub("", x)
+        x = x[:1].upper() + x[1:] if x else x
+        if not x or len(x.split()) < 2 or (_ORPH.match(x.strip()) and len(x.split()) <= 6):
+            continue
+        out.append(x)
+    return " ".join(out)
