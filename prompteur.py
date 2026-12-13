@@ -223,12 +223,16 @@ def prompt_relecture(texte, matiere):
     return f"""{bloc_matiere(matiere)}Tu es maintenant le vérificateur final avant le direct. Compare le TEXTE ci-dessous à la FICHE ci-dessus.
 
 Repère les phrases du TEXTE qui doivent être supprimées :
-1. hallucination : fait, chiffre, nom, lieu, date ou citation absent de la FICHE ou différent de la FICHE ;
+1. hallucination : fait, chiffre, nom, lieu, date ou citation absent de la FICHE ou différent de la FICHE — SAUF un PARALLÈLE
+   HISTORIQUE (rappel d'un événement passé connu de tous, pour éclairer le sujet) : celui-là, juge-le avec tes connaissances au point 7 ;
 2. nom ou étiquette d'intervenant, format dialogue ou questions-réponses d'interview ;
 3. mention d'interview, d'invité, de vidéo, de source, d'article, d'extrait, de chaîne d'origine, de transcription, de licence ou de crédits ;
 4. reste de musique, chanson, jingle, générique ou publicité ;
 5. répétition d'une phrase déjà dite ;
-6. jour, date ou heure d'un prochain live (toujours inventés).
+6. jour, date ou heure d'un prochain live (toujours inventés) ;
+7. parallèle historique INEXACT (l'événement n'a pas eu lieu, ou pas à cette date, ou pas avec ces chiffres, ces acteurs ou cette
+   issue), DOUTEUX, ou HORS SUJET (simple point commun de thème, ou personne actuelle assimilée à un coupable historique).
+   Un parallèle exact et pertinent est la valeur ajoutée de la chaîne : ne le signale pas.
 L'humour, les exagérations comiques, les opinions et les accusations ou soupçons présents dans la fiche sont NORMAUX : ne les signale pas.
 
 Réponds UNIQUEMENT avec les phrases à supprimer, copiées mot pour mot, une par ligne.
