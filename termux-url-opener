@@ -134,16 +134,106 @@ commenter() {   # $1 = lien de la vidéo à commenter
   read -r -t 120 _ || true; return 1
 }
 
+traduire() {    # $1 = lien de la vidéo à traduire → Translate-video- (voix off et/ou sous-titres)
+  local url="$1" nom langues voix sous avant id i T="$HOME/.traduction"
+  local DEPOT="MaxMcNeil/Translate-video-" TAG="a-traduire"
+  clear 2>/dev/null || true
+  echo "🌍 VIDÉO À TRADUIRE"
+  echo "   $url"
+  echo
+  echo "🧭 LE PARCOURS : la vidéo est téléchargée ICI (YouTube ne bloque pas ton téléphone), déposée dans"
+  echo "   Translate-video- → Releases → « $TAG », puis la traduction est lancée. Résultat dans cette même"
+  echo "   release : vidéo traduite (…__FR.mp4, …__AR.mp4…), sous-titres .srt et transcription."
+  echo
+  local manque=()
+  command -v ffmpeg >/dev/null || manque+=(ffmpeg)
+  command -v gh >/dev/null || manque+=(gh)
+  command -v node >/dev/null || manque+=(nodejs)
+  [ ${#manque[@]} -eq 0 ] || pkg install -y "${manque[@]}"
+  command -v yt-dlp >/dev/null || pip install -q -U "yt-dlp[default]"
+  gh auth status >/dev/null 2>&1 || gh auth login
+  langues=""
+  while [ -z "$langues" ]; do
+    echo "🌍 Traduire EN quelle(s) langue(s) ?  fr (Entrée) · ar · it · en · plusieurs : fr,ar"
+    read -r -t 60 rep || rep=""
+    rep="$(printf '%s' "$rep" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]' | tr ';' ',')"
+    [ -n "$rep" ] || rep=fr
+    if printf '%s' "$rep" | grep -qE '^(fr|ar|it|en)(,(fr|ar|it|en))*$'; then langues="$rep"; else echo "❓ Tape fr, ar, it, en ou plusieurs séparées par une virgule."; fi
+  done
+  echo
+  echo "🎙  Voix ?  Entrée = VOIX OFF dans la langue choisie (homme/femme reconnu tout seul)"
+  echo "           o + Entrée = voix d'ORIGINE gardée, traduction en SOUS-TITRES seulement"
+  read -r -t 60 rep || rep=""
+  case "$(printf '%s' "$rep" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
+    o|origine|originale) voix="originale" ;;
+    h|homme) voix="homme" ;;
+    f|femme) voix="femme" ;;
+    *) voix="auto" ;;
+  esac
+  sous="bandeau karaoké en haut"
+  rm -rf "$T" && mkdir -p "$T"
+  echo
+  echo "📥 Téléchargement de la vidéo…"
+  if ! yt-dlp --js-runtimes node --no-playlist --restrict-filenames --retries 10 \
+       -f "bv*[height<=1080]+ba/b[height<=1080]/bv*+ba/b" --merge-output-format mp4 \
+       -o "$T/%(title).60B-%(id)s.%(ext)s" "$url"; then
+    echo "❌ Téléchargement impossible (lien privé, supprimé, ou non pris en charge)."
+    read -r -t 60 _ || true; return 1
+  fi
+  nom="$(basename "$(find "$T" -type f -name '*.mp4' | head -n1)")"
+  [ -n "$nom" ] || { echo "❌ Aucune vidéo téléchargée."; read -r -t 60 _ || true; return 1; }
+  if [ "$(stat -c %s "$T/$nom")" -gt 2000000000 ]; then        # limite des releases GitHub : 2 Go
+    echo "📦 Vidéo de plus de 2 Go : ré-encodée en 720p pour pouvoir l'envoyer…"
+    ffmpeg -nostdin -y -v error -i "$T/$nom" -vf "scale=-2:'min(720,ih)'" -c:v libx264 -preset veryfast -crf 26 -c:a aac -b:a 128k "$T/p-$nom" \
+      && mv "$T/p-$nom" "$T/$nom"
+  fi
+  gh release view "$TAG" -R "$DEPOT" >/dev/null 2>&1 || \
+    gh release create "$TAG" -R "$DEPOT" -t "🌍 Vidéos à traduire (depuis le téléphone)" -n "Déposées par le partage Termux ; résultats traduits ici aussi." >/dev/null
+  echo "☁️  Envoi dans Translate-video- → Releases → « $TAG » : $nom ($(du -h "$T/$nom" | cut -f1))"
+  local ok=""
+  for i in 1 2 3; do
+    gh release upload "$TAG" "$T/$nom" -R "$DEPOT" --clobber && { ok=1; break; }
+    echo "⚠️  Envoi interrompu (essai $i/3), nouvel essai…"; sleep 10
+  done
+  [ -n "$ok" ] || { echo "❌ La vidéo n'a pas pu être envoyée (connexion ?). Partage-la à nouveau."; read -r -t 60 _ || true; return 1; }
+  rm -rf "$T"
+  echo "🚀 Lancement de la traduction (en : $langues · voix : $voix)…"
+  avant="$(gh run list -R "$DEPOT" -w translate.yml -L 1 --json databaseId -q '.[0].databaseId' 2>/dev/null)"
+  for i in 1 2 3; do
+    if gh workflow run translate.yml -R "$DEPOT" -f tag="$TAG" -f fichier="$nom" -f langues="$langues" \
+         -f voix="$voix" -f sous_titres="$sous"; then
+      id=""
+      for _ in $(seq 1 12); do
+        sleep 5
+        id="$(gh run list -R "$DEPOT" -w translate.yml -L 1 --json databaseId -q '.[0].databaseId' 2>/dev/null)"
+        [ -n "$id" ] && [ "$id" != "$avant" ] && break
+      done
+      if [ -n "$id" ] && [ "$id" != "$avant" ]; then
+        echo
+        echo "✅ C'est lancé : https://github.com/$DEPOT/actions/runs/$id"
+        echo "   Résultat dans Translate-video- → Releases → « $TAG » : $(printf '%s' "$langues" | tr 'a-z' 'A-Z' | sed -E 's/([A-Z]+)/…__\1.mp4/g; s/,/ · /g') (+ .srt)."
+        read -r -t 300 _ || true; return 0
+      fi
+    fi
+    echo "⚠️  Lancement non confirmé (essai $i/3), nouvel essai dans 15 s…"; sleep 15
+  done
+  echo "❌ GitHub n'a pas démarré la traduction. La vidéo est bien dans la release « $TAG » : lance « Traduire une"
+  echo "   vidéo » à la main (champ 4 = $TAG, champ 5 = $nom)."
+  read -r -t 120 _ || true; return 1
+}
+
 if [ ! -s "$FILE" ] && [ ${#trouves[@]} -eq 1 ]; then
   clear 2>/dev/null || true
   echo "🔗 ${trouves[0]}"
   echo
   echo "  Entrée       = 📝 TRANSCRIPTION (comme d'habitude)"
   echo "  c  + Entrée  = 🎙  VIDÉO À COMMENTER (prompteur + montage « commentaire d'une vidéo »)"
+  echo "  t  + Entrée  = 🌍 TRADUIRE LA VIDÉO (voix off et/ou sous-titres en fr, ar, it, en)"
   echo
   read -r -t 30 quoi || quoi=""
   case "$(printf '%s' "$quoi" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
     c|commentaire|commenter) commenter "${trouves[0]}"; exit $? ;;
+    t|traduire|traduction) traduire "${trouves[0]}"; exit $? ;;
     a|x) PRECHOIX="$quoi" ;;      # « a » / « x » tapé tout de suite : transcription, et ce choix est gardé
   esac
 fi
