@@ -182,10 +182,19 @@ traduire() {    # $1 = lien de la vidéo à traduire → Translate-video- (voix 
   fi
   nom="$(basename "$(find "$T" -type f -name '*.mp4' | head -n1)")"
   [ -n "$nom" ] || { echo "❌ Aucune vidéo téléchargée."; read -r -t 60 _ || true; return 1; }
-  if [ "$(stat -c %s "$T/$nom")" -gt 2000000000 ]; then        # limite des releases GitHub : 2 Go
-    echo "📦 Vidéo de plus de 2 Go : ré-encodée en 720p pour pouvoir l'envoyer…"
-    ffmpeg -nostdin -y -v error -i "$T/$nom" -vf "scale=-2:'min(720,ih)'" -c:v libx264 -preset veryfast -crf 26 -c:a aac -b:a 128k "$T/p-$nom" \
-      && mv "$T/p-$nom" "$T/$nom"
+  # Translate-video- lit ses vidéos dans une RELEASE (pas de Drive) : limite GitHub 2 Go par fichier.
+  # Au-delà : la même vidéo reprise en 720p (aucune perte pour la traduction) ; encore trop lourde : ré-encodée.
+  if [ "$(stat -c %s "$T/$nom")" -gt 1900000000 ]; then
+    echo "📦 Plus de 1,9 Go ($(du -h "$T/$nom" | cut -f1)) : trop lourd pour une release → nouvelle copie en 720p…"
+    rm -f "$T/$nom"
+    yt-dlp --js-runtimes node --no-playlist --retries 10 -f "bv*[height<=720]+ba/b[height<=720]" --merge-output-format mp4 \
+      -o "$T/$nom" "$url" || { echo "❌ Téléchargement 720p impossible."; read -r -t 60 _ || true; return 1; }
+    if [ "$(stat -c %s "$T/$nom")" -gt 1900000000 ]; then
+      echo "📦 Toujours plus de 1,9 Go (vidéo très longue) : compression sur le téléphone (patience)…"
+      ffmpeg -nostdin -y -v error -i "$T/$nom" -vf "scale=-2:'min(540,ih)'" -c:v libx264 -preset veryfast -crf 28 -c:a aac -b:a 96k "$T/p-$nom" \
+        && mv "$T/p-$nom" "$T/$nom"
+    fi
+    [ "$(stat -c %s "$T/$nom")" -le 2000000000 ] || { echo "❌ Vidéo trop longue pour une release (plus de 2 Go même compressée) : coupe-la en deux."; read -r -t 120 _ || true; return 1; }
   fi
   gh release view "$TAG" -R "$DEPOT" >/dev/null 2>&1 || \
     gh release create "$TAG" -R "$DEPOT" -t "🌍 Vidéos à traduire (depuis le téléphone)" -n "Déposées par le partage Termux ; résultats traduits ici aussi." >/dev/null
