@@ -178,8 +178,17 @@ traduire() {    # $1 = lien de la vidéo à traduire → Translate-video- (voix 
   if ! yt-dlp --js-runtimes node --no-playlist --restrict-filenames --retries 10 \
        -f "bv*[height<=1080]+ba/b[height<=1080]/bv*+ba/b" --merge-output-format mp4 \
        -o "$T/%(title).60B-%(id)s.%(ext)s" "$url"; then
-    echo "❌ Téléchargement impossible (lien privé, supprimé, ou non pris en charge)."
-    read -r -t 60 _ || true; return 1
+    if printf '%s' "$url" | grep -qiE 'youtu\.?be'; then
+      echo "❌ Téléchargement impossible (lien privé, supprimé, ou non pris en charge)."
+      read -r -t 60 _ || true; return 1
+    fi
+    # TikTok, Instagram, X… : protection anti-robot sur le téléphone → GitHub télécharge lui-même à partir du lien
+    echo "↪  Le téléphone ne peut pas la télécharger : GitHub le fera lui-même."
+    if gh workflow run translate.yml -R "$DEPOT" -f tag="$TAG" -f fichier="$url" -f langues="$langues" -f voix="$voix" -f sous_titres="$sous"; then
+      echo "✅ Traduction lancée : https://github.com/$DEPOT/actions/workflows/translate.yml"
+      echo "   Résultat dans Translate-video- → Releases → « $TAG »."
+    else echo "❌ Lancement refusé : lance « Traduire une vidéo » à la main avec ce lien dans le champ 5."; fi
+    read -r -t 300 _ || true; return 0
   fi
   nom="$(basename "$(find "$T" -type f -name '*.mp4' | head -n1)")"
   [ -n "$nom" ] || { echo "❌ Aucune vidéo téléchargée."; read -r -t 60 _ || true; return 1; }
@@ -232,15 +241,18 @@ traduire() {    # $1 = lien de la vidéo à traduire → Translate-video- (voix 
   read -r -t 120 _ || true; return 1
 }
 
-if [ ! -s "$FILE" ] && [ ${#trouves[@]} -eq 1 ]; then
+# le menu s'affiche TOUJOURS pour un lien partagé seul (avant : seulement si la liste d'attente était vide → une
+# transcription ratée qui y restait faisait disparaître commenter / traduire)
+if [ ${#trouves[@]} -eq 1 ]; then
   clear 2>/dev/null || true
   echo "🔗 ${trouves[0]}"
+  [ -s "$FILE" ] && echo "   (déjà $(grep -c . "$FILE") vidéo(s) en attente de transcription : Entrée l'ajoute à la liste)"
   echo
   echo "  Entrée       = 📝 TRANSCRIPTION (comme d'habitude)"
   echo "  c  + Entrée  = 🎙  VIDÉO À COMMENTER (prompteur + montage « commentaire d'une vidéo »)"
   echo "  t  + Entrée  = 🌍 TRADUIRE LA VIDÉO (voix off et/ou sous-titres en fr, ar, it, en)"
   echo
-  read -r -t 30 quoi || quoi=""
+  read -r -t 120 quoi || quoi=""
   case "$(printf '%s' "$quoi" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
     c|commentaire|commenter) commenter "${trouves[0]}"; exit $? ;;
     t|traduire|traduction) traduire "${trouves[0]}"; exit $? ;;
