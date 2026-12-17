@@ -49,6 +49,29 @@ parcours() {    # le chemin complet d'une vidéo commentée, affiché au début 
   echo
 }
 
+tiktok_sans_connexion() {   # $1 = lien TikTok, $2 = fichier .mp4 à écrire — sans compte, comme ssstik : 1) tikwm 2) ssstik
+  local u="$1" out="$2" j v tt h
+  printf '%s' "$u" | grep -qiE 'tiktok\.com' || return 1
+  command -v jq >/dev/null || pkg install -y jq >/dev/null 2>&1
+  echo "↪  TikTok exige une connexion : téléchargement par un service sans compte (comme ssstik)…"
+  j="$(curl -fsSL --retry 2 -m 40 "https://www.tikwm.com/api/?url=$(printf '%s' "$u" | jq -sRr @uri)&hd=1" 2>/dev/null)"
+  v="$(printf '%s' "$j" | jq -r '.data.hdplay // .data.play // empty' 2>/dev/null)"
+  [ -n "$v" ] && case "$v" in http*) ;; *) v="https://www.tikwm.com$v" ;; esac
+  if [ -n "$v" ] && curl -fsSL --retry 3 -m 600 -A "Mozilla/5.0" -o "$out" "$v" && [ "$(stat -c %s "$out" 2>/dev/null || echo 0)" -gt 100000 ]; then
+    echo "✅ Vidéo récupérée (tikwm) : $(du -h "$out" | cut -f1)"; return 0
+  fi
+  # ssstik.io : jeton de la page, puis formulaire
+  h="$(curl -fsSL -m 30 -A "Mozilla/5.0" https://ssstik.io/fr 2>/dev/null)"
+  tt="$(printf '%s' "$h" | grep -oE "s_tt *= *'[^']+'|tt: *'[^']+'" | head -1 | grep -oE "'[^']+'" | tr -d "'")"
+  v="$(curl -fsSL -m 40 -A "Mozilla/5.0" -H "HX-Request: true" -e https://ssstik.io/fr \
+        --data-urlencode "id=$u" --data "locale=fr" --data "tt=${tt:-0}" https://ssstik.io/abc?url=dl 2>/dev/null \
+      | grep -oE 'href="https?://[^"]+"' | grep -viE 'mp3|music' | head -1 | cut -d'"' -f2)"
+  if [ -n "$v" ] && curl -fsSL --retry 3 -m 600 -A "Mozilla/5.0" -o "$out" "$v" && [ "$(stat -c %s "$out" 2>/dev/null || echo 0)" -gt 100000 ]; then
+    echo "✅ Vidéo récupérée (ssstik) : $(du -h "$out" | cut -f1)"; return 0
+  fi
+  rm -f "$out"; echo "⚠️  Services sans compte indisponibles pour cette vidéo."; return 1
+}
+
 video_du_telephone() {   # $1 = dossier où la copier — quand le lien refuse (TikTok « connexion requise », compte privé…)
   local d="$1" f
   echo
@@ -112,7 +135,7 @@ commenter() {   # $1 = lien de la vidéo à commenter
   if ! yt-dlp --js-runtimes node --no-playlist --restrict-filenames --retries 10 \
        -f "bv*[height<=720]+ba/b[height<=720]/bv*+ba/b" --merge-output-format mp4 \
        -o "$W/%(title).60B-%(id)s.%(ext)s" "$url"; then
-    video_du_telephone "$W" || { echo "❌ Téléchargement impossible (lien privé, supprimé, ou non pris en charge)."; read -r -t 60 _ || true; return 1; }
+    tiktok_sans_connexion "$1" "$W/tiktok-$(date +%H%M%S).mp4" || video_du_telephone "$W" || { echo "❌ Téléchargement impossible (lien privé, supprimé, ou non pris en charge)."; read -r -t 60 _ || true; return 1; }
   fi
   nom="$(basename "$(find "$W" -type f -name '*.mp4' | head -n1)")"
   [ -n "$nom" ] || { echo "❌ Aucune vidéo téléchargée."; read -r -t 60 _ || true; return 1; }
@@ -204,7 +227,7 @@ traduire() {    # $1 = lien de la vidéo à traduire → Translate-video- (voix 
       read -r -t 60 _ || true; return 1
     fi
     # TikTok, Instagram, X… : la vidéo enregistrée sur le téléphone (connexion requise), sinon GitHub à partir du lien
-    if video_du_telephone "$T"; then
+    if tiktok_sans_connexion "$url" "$T/tiktok-$(date +%H%M%S).mp4" || video_du_telephone "$T"; then
       :
     else
     echo "↪  GitHub va essayer de la télécharger lui-même (protection anti-robot ; échoue si TikTok exige une connexion)."

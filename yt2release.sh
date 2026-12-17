@@ -63,6 +63,29 @@ envoyer() {   # $1 = fichier, $2 = nom, $3 = lien d'origine (gardé comme étiqu
   return 1
 }
 
+tiktok_sans_connexion() {   # $1 = lien TikTok, $2 = fichier .mp4 à écrire — sans compte, comme ssstik : 1) tikwm 2) ssstik
+  local u="$1" out="$2" j v tt h
+  printf '%s' "$u" | grep -qiE 'tiktok\.com' || return 1
+  command -v jq >/dev/null || pkg install -y jq >/dev/null 2>&1
+  echo "↪  TikTok exige une connexion : téléchargement par un service sans compte (comme ssstik)…"
+  j="$(curl -fsSL --retry 2 -m 40 "https://www.tikwm.com/api/?url=$(printf '%s' "$u" | jq -sRr @uri)&hd=1" 2>/dev/null)"
+  v="$(printf '%s' "$j" | jq -r '.data.hdplay // .data.play // empty' 2>/dev/null)"
+  [ -n "$v" ] && case "$v" in http*) ;; *) v="https://www.tikwm.com$v" ;; esac
+  if [ -n "$v" ] && curl -fsSL --retry 3 -m 600 -A "Mozilla/5.0" -o "$out" "$v" && [ "$(stat -c %s "$out" 2>/dev/null || echo 0)" -gt 100000 ]; then
+    echo "✅ Vidéo récupérée (tikwm) : $(du -h "$out" | cut -f1)"; return 0
+  fi
+  # ssstik.io : jeton de la page, puis formulaire
+  h="$(curl -fsSL -m 30 -A "Mozilla/5.0" https://ssstik.io/fr 2>/dev/null)"
+  tt="$(printf '%s' "$h" | grep -oE "s_tt *= *'[^']+'|tt: *'[^']+'" | head -1 | grep -oE "'[^']+'" | tr -d "'")"
+  v="$(curl -fsSL -m 40 -A "Mozilla/5.0" -H "HX-Request: true" -e https://ssstik.io/fr \
+        --data-urlencode "id=$u" --data "locale=fr" --data "tt=${tt:-0}" https://ssstik.io/abc?url=dl 2>/dev/null \
+      | grep -oE 'href="https?://[^"]+"' | grep -viE 'mp3|music' | head -1 | cut -d'"' -f2)"
+  if [ -n "$v" ] && curl -fsSL --retry 3 -m 600 -A "Mozilla/5.0" -o "$out" "$v" && [ "$(stat -c %s "$out" 2>/dev/null || echo 0)" -gt 100000 ]; then
+    echo "✅ Vidéo récupérée (ssstik) : $(du -h "$out" | cut -f1)"; return 0
+  fi
+  rm -f "$out"; echo "⚠️  Services sans compte indisponibles pour cette vidéo."; return 1
+}
+
 TMP="$HOME/.yt2release"
 noms=()
 n=0
@@ -73,14 +96,17 @@ for URL in "$@"; do
   if ! yt-dlp --js-runtimes node --no-playlist --restrict-filenames \
        -f "bestaudio[ext=m4a]/bestaudio/best" --retries 10 \
        -o "$TMP/yt-%(title).50B-%(id)s.%(ext)s" "$URL"; then
-    if ! printf '%s' "$URL" | grep -qiE 'youtu\.?be'; then
+    if tiktok_sans_connexion "$URL" "$TMP/tiktok-$(date +%H%M%S)-$n.mp4"; then
+      ok_tiktok=1   # récupérée sans compte : envoyée comme un fichier, plus bas
+    elif ! printf '%s' "$URL" | grep -qiE 'youtu\.?be'; then
       # TikTok, Instagram, X… : le téléphone ne sait pas (protection anti-robot) ; GitHub, lui, sait → le LIEN part tel quel
       echo "↪  Téléchargement impossible sur le téléphone : GitHub le fera lui-même (lien transmis)."
       noms+=("$(printf '%s' "$URL" | sed -E 's/[?#].*//')")
     else
       echo "⚠️  Échec pour ce lien, je passe au suivant."
     fi
-    continue
+    [ -n "${ok_tiktok:-}" ] || continue
+    ok_tiktok=""
   fi
   f="$(find "$TMP" -type f | head -n1)"
   [ -n "$f" ] || { echo "⚠️  Aucun fichier pour ce lien."; continue; }
