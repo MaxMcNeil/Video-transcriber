@@ -73,7 +73,13 @@ for URL in "$@"; do
   if ! yt-dlp --js-runtimes node --no-playlist --restrict-filenames \
        -f "bestaudio[ext=m4a]/bestaudio/best" --retries 10 \
        -o "$TMP/yt-%(title).50B-%(id)s.%(ext)s" "$URL"; then
-    echo "⚠️  Échec pour ce lien, je passe au suivant."
+    if ! printf '%s' "$URL" | grep -qiE 'youtu\.?be'; then
+      # TikTok, Instagram, X… : le téléphone ne sait pas (protection anti-robot) ; GitHub, lui, sait → le LIEN part tel quel
+      echo "↪  Téléchargement impossible sur le téléphone : GitHub le fera lui-même (lien transmis)."
+      noms+=("$(printf '%s' "$URL" | sed -E 's/[?#].*//')")
+    else
+      echo "⚠️  Échec pour ce lien, je passe au suivant."
+    fi
     continue
   fi
   f="$(find "$TMP" -type f | head -n1)"

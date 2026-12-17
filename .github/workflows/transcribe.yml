@@ -61,7 +61,7 @@ jobs:
             { timeout 180 sudo apt-get update -qq || true; }
             timeout 600 sudo apt-get install -y -qq ffmpeg >/dev/null
           fi
-          pip install -q -U "yt-dlp[default]"
+          pip install -q -U "yt-dlp[default,curl-cffi]"   # curl-cffi : TikTok / Instagram (protection anti-robot)
 
       - name: Installer Deno (requis par yt-dlp pour YouTube)
         uses: denoland/setup-deno@v2
