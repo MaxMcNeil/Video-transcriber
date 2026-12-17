@@ -1,0 +1,10 @@
+#!/data/data/com.termux/files/usr/bin/bash
+# Partage d'un TEXTE vers Termux (TikTok, Instagram, X… envoient « Regarde cette vidéo… https://vm.tiktok.com/… ») :
+# Termux propose « Save file in ~/downloads/ » → touche EDIT : ce script retrouve le lien dans le texte et ouvre le MÊME
+# menu que pour YouTube (transcrire / commenter / traduire).
+f="$1"; t=$(cat "$f" 2>/dev/null); rm -f "$f"
+if printf '%s' "$t" | grep -qE 'https?://'; then
+  exec ~/bin/termux-url-opener "$t"
+else
+  echo "❌ Aucun lien trouvé dans ce partage :"; printf '%s\n' "$t" | head -5; read -r -t 30 _ || true
+fi
