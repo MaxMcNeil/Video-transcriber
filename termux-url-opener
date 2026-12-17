@@ -19,7 +19,9 @@ fi
 
 # TikTok, X, Instagram… partagent parfois une phrase avec le lien (« Regarde cette vidéo de @… https://vm.tiktok.com/… ») :
 # on garde seulement le(s) lien(s) qu'elle contient (ponctuation finale retirée), jamais le texte autour
-mapfile -t trouves < <(printf '%s\n' "$*" | grep -oE 'https?://[^[:space:]<>"]+' | sed -E 's/[).,;:!?»”"]+$//')
+mapfile -t trouves < <(printf '%s\n' "$*" | grep -oE 'https?://[^[:space:]<>"]+' | sed -E 's/[).,;:!?»”"]+$//' \
+  | grep -viE 'tiktok\.com/(tiktoklite|download|app)\b|play\.google\.com|apps\.apple\.com|onelink\.|app\.link|/invite' | awk '!vu[$0]++')
+# (TikTok ajoute au partage un 2e lien publicitaire « tiktok.com/tiktoklite » : retiré, sinon le menu sautait)
 if [ ${#trouves[@]} -eq 0 ]; then
   clear 2>/dev/null || true
   echo "❓ Aucun lien dans ce qui a été partagé :"
