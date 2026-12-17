@@ -49,6 +49,26 @@ parcours() {    # le chemin complet d'une vidéo commentée, affiché au début 
   echo
 }
 
+video_du_telephone() {   # $1 = dossier où la copier — quand le lien refuse (TikTok « connexion requise », compte privé…)
+  local d="$1" f
+  echo
+  echo "🔒 Cette vidéo ne se télécharge pas par son lien (TikTok exige d'être connecté pour la voir)."
+  echo "   ➜ Dans TikTok : Partager → « Enregistrer la vidéo » (elle va dans ta galerie),"
+  echo "     puis reviens ICI et appuie sur Entrée (x + Entrée = abandonner)."
+  read -r -t 600 rep || rep=x
+  [ "$(printf '%s' "$rep" | tr -d '[:space:]' | tr 'X' 'x')" = x ] && return 1
+  [ -d ~/storage/shared ] || termux-setup-storage
+  # la vidéo la plus RÉCENTE enregistrée sur le téléphone (dernières 30 min), où que l'appli l'ait rangée
+  f="$(find ~/storage/shared/DCIM ~/storage/shared/Movies ~/storage/shared/Download ~/storage/shared/Pictures \
+        -maxdepth 3 -type f -iregex '.*\.\(mp4\|mov\|webm\|mkv\|3gp\)' -mmin -30 -size +200k -printf '%T@ %p\n' 2>/dev/null \
+        | sort -rn | head -1 | cut -d' ' -f2-)"
+  [ -n "$f" ] || { echo "❌ Aucune vidéo enregistrée dans les 30 dernières minutes sur le téléphone."; return 1; }
+  echo "📱 Vidéo trouvée : $(basename "$f") ($(du -h "$f" | cut -f1))"
+  local b; b="$(basename "${f%.*}" | tr -c 'A-Za-z0-9._-' '_' | sed 's/_*$//')"
+  mkdir -p "$d" && cp "$f" "$d/${b:-video}.mp4" || return 1
+  return 0
+}
+
 commenter() {   # $1 = lien de la vidéo à commenter
   local url="$1" rem nom titre langue duree avant id i
   local OSINT="MaxMcNeil/OSINT-teleprompter-" JOINTS="montage-joints" W="$HOME/.commentaire"
@@ -92,8 +112,7 @@ commenter() {   # $1 = lien de la vidéo à commenter
   if ! yt-dlp --js-runtimes node --no-playlist --restrict-filenames --retries 10 \
        -f "bv*[height<=720]+ba/b[height<=720]/bv*+ba/b" --merge-output-format mp4 \
        -o "$W/%(title).60B-%(id)s.%(ext)s" "$url"; then
-    echo "❌ Téléchargement impossible (lien privé, supprimé, ou non pris en charge)."
-    read -r -t 60 _ || true; return 1
+    video_du_telephone "$W" || { echo "❌ Téléchargement impossible (lien privé, supprimé, ou non pris en charge)."; read -r -t 60 _ || true; return 1; }
   fi
   nom="$(basename "$(find "$W" -type f -name '*.mp4' | head -n1)")"
   [ -n "$nom" ] || { echo "❌ Aucune vidéo téléchargée."; read -r -t 60 _ || true; return 1; }
@@ -184,13 +203,17 @@ traduire() {    # $1 = lien de la vidéo à traduire → Translate-video- (voix 
       echo "❌ Téléchargement impossible (lien privé, supprimé, ou non pris en charge)."
       read -r -t 60 _ || true; return 1
     fi
-    # TikTok, Instagram, X… : protection anti-robot sur le téléphone → GitHub télécharge lui-même à partir du lien
-    echo "↪  Le téléphone ne peut pas la télécharger : GitHub le fera lui-même."
+    # TikTok, Instagram, X… : la vidéo enregistrée sur le téléphone (connexion requise), sinon GitHub à partir du lien
+    if video_du_telephone "$T"; then
+      :
+    else
+    echo "↪  GitHub va essayer de la télécharger lui-même (protection anti-robot ; échoue si TikTok exige une connexion)."
     if gh workflow run translate.yml -R "$DEPOT" -f tag="$TAG" -f fichier="$url" -f langues="$langues" -f voix="$voix" -f sous_titres="$sous"; then
       echo "✅ Traduction lancée : https://github.com/$DEPOT/actions/workflows/translate.yml"
       echo "   Résultat dans Translate-video- → Releases → « $TAG »."
     else echo "❌ Lancement refusé : lance « Traduire une vidéo » à la main avec ce lien dans le champ 5."; fi
     read -r -t 300 _ || true; return 0
+    fi
   fi
   nom="$(basename "$(find "$T" -type f -name '*.mp4' | head -n1)")"
   [ -n "$nom" ] || { echo "❌ Aucune vidéo téléchargée."; read -r -t 60 _ || true; return 1; }
