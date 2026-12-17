@@ -135,7 +135,8 @@ commenter() {   # $1 = lien de la vidéo à commenter
   if ! yt-dlp --js-runtimes node --no-playlist --restrict-filenames --retries 10 \
        -f "bv*[height<=720]+ba/b[height<=720]/bv*+ba/b" --merge-output-format mp4 \
        -o "$W/%(title).60B-%(id)s.%(ext)s" "$url"; then
-    tiktok_sans_connexion "$1" "$W/tiktok-$(date +%H%M%S).mp4" || video_du_telephone "$W" || { echo "❌ Téléchargement impossible (lien privé, supprimé, ou non pris en charge)."; read -r -t 60 _ || true; return 1; }
+    # YouTube : comportement d'origine (erreur) ; autres sites (TikTok…) : service sans compte, puis vidéo du téléphone
+    { ! printf '%s' "$1" | grep -qiE 'youtu\.?be' && { tiktok_sans_connexion "$1" "$W/tiktok-$(date +%H%M%S).mp4" || video_du_telephone "$W"; }; } || { echo "❌ Téléchargement impossible (lien privé, supprimé, ou non pris en charge)."; read -r -t 60 _ || true; return 1; }
   fi
   nom="$(basename "$(find "$W" -type f -name '*.mp4' | head -n1)")"
   [ -n "$nom" ] || { echo "❌ Aucune vidéo téléchargée."; read -r -t 60 _ || true; return 1; }
@@ -291,7 +292,10 @@ traduire() {    # $1 = lien de la vidéo à traduire → Translate-video- (voix 
 
 # le menu s'affiche TOUJOURS pour un lien partagé seul (avant : seulement si la liste d'attente était vide → une
 # transcription ratée qui y restait faisait disparaître commenter / traduire)
-if [ ${#trouves[@]} -eq 1 ]; then
+# YouTube : exactement comme avant (menu seulement quand la liste d'attente est vide, choix en 30 s) ;
+# autres sites (TikTok, Instagram…) : menu toujours affiché, 2 min pour choisir
+EST_YT=""; [ ${#trouves[@]} -eq 1 ] && printf '%s' "${trouves[0]}" | grep -qiE 'youtu\.?be' && EST_YT=1
+if [ ${#trouves[@]} -eq 1 ] && { [ -z "$EST_YT" ] || [ ! -s "$FILE" ]; }; then
   clear 2>/dev/null || true
   echo "🔗 ${trouves[0]}"
   [ -s "$FILE" ] && echo "   (déjà $(grep -c . "$FILE") vidéo(s) en attente de transcription : Entrée l'ajoute à la liste)"
@@ -300,7 +304,7 @@ if [ ${#trouves[@]} -eq 1 ]; then
   echo "  c  + Entrée  = 🎙  VIDÉO À COMMENTER (prompteur + montage « commentaire d'une vidéo »)"
   echo "  t  + Entrée  = 🌍 TRADUIRE LA VIDÉO (voix off et/ou sous-titres en fr, ar, it, en)"
   echo
-  read -r -t 120 quoi || quoi=""
+  read -r -t "$([ -n "$EST_YT" ] && echo 30 || echo 120)" quoi || quoi=""
   case "$(printf '%s' "$quoi" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
     c|commentaire|commenter) commenter "${trouves[0]}"; exit $? ;;
     t|traduire|traduction) traduire "${trouves[0]}"; exit $? ;;
