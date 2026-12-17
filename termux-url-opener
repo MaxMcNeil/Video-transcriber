@@ -8,6 +8,7 @@ termux-wake-lock 2>/dev/null || true
 
 # mises à jour automatiques (script de lancement + ce script pour la prochaine fois)
 curl -fsSL -o ~/yt2release.sh.new "$RAW/yt2release.sh" && mv ~/yt2release.sh.new ~/yt2release.sh || true
+curl -fsSL -o ~/bin/termux-file-editor.new "$RAW/termux-file-editor" && mv ~/bin/termux-file-editor.new ~/bin/termux-file-editor && chmod +x ~/bin/termux-file-editor || true
 if [ -z "${YT2R_MAJ:-}" ] && curl -fsSL -o ~/bin/termux-url-opener.new "$RAW/termux-url-opener"; then
   if ! cmp -s ~/bin/termux-url-opener.new ~/bin/termux-url-opener; then
     chmod +x ~/bin/termux-url-opener.new && mv ~/bin/termux-url-opener.new ~/bin/termux-url-opener
