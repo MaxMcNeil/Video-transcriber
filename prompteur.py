@@ -1149,8 +1149,6 @@ def main():
     sys.exit(1)
 
 
-if __name__ == "__main__":
-    main()
 
 
 # FINITION ORALE (12/12/2026, constat sur la War Room du jour) : étiquettes lues à l'antenne (« Contexte. », « Mécanisme. »,
@@ -1179,3 +1177,7 @@ def finition_orale(texte, max_tics=1):
             continue
         out.append(x)
     return " ".join(out)
+
+
+if __name__ == "__main__":
+    main()
