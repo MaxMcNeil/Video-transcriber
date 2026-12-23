@@ -267,6 +267,13 @@ class Groq:
 def moteurs_disponibles():
     """Moteurs en ligne utilisables (clé présente ET service joignable), par ordre de préférence."""
     res = []
+    # clé Gemini PAYANTE (secret GEMINI_PAYANTE) : si elle existe, elle seule écrit (qualité) ; IA_MODE=gratuit pour l'ignorer
+    payante = os.environ.get("GEMINI_PAYANTE", "").strip()
+    if payante and os.environ.get("IA_MODE", "").strip().lower() != "gratuit":
+        try:
+            return [Gemini(payante)]
+        except Exception as e:
+            _log(f"::warning::Clé Gemini payante non utilisable ({str(e)[:160]}) : clés gratuites essayées.")
     for classe, var in ((Gemini, "GEMINI_API_KEY"), (Groq, "GROQ_API_KEY")):
         cle = os.environ.get(var, "").strip()
         if not cle:
