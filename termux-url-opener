@@ -168,7 +168,7 @@ commenter() {   # $1 = lien de la vidéo à commenter
         # 🎙 (24/12/2026) DE A À Z : j'attends le script, je le charge dans le Prompteur ; quand tu l'as lu jusqu'au bout,
         # le Prompteur envoie ton enregistrement au montage (fond vert ou non) — tu n'as plus rien à lancer
         echo "⏳ J'attends ton script (≈ 5 à 10 min), puis je l'ouvre dans le Prompteur…"
-        command -v termux-notification >/dev/null && termux-notification --id commentaire --title "🎙 Commentaire" --content "Script en cours d'écriture…" >/dev/null 2>&1
+        command -v termux-notification >/dev/null && { timeout 5 termux-notification --id commentaire --title "🎙 Commentaire" --content "Script en cours d'écriture…" >/dev/null 2>&1 </dev/null & }
         if gh run watch "$id" -R "$OSINT" --exit-status --interval 30 >/dev/null 2>&1; then
           dos="$(gh api "repos/$OSINT/contents/prompter" -q '[.[]|select(.type=="dir" and (.name|test("_commentaire-")))|.name]|sort|last' 2>/dev/null)"
           f="$HOME/storage/downloads/commentaire-$(date +%Y%m%d-%H%M).txt"
@@ -177,7 +177,7 @@ commenter() {   # $1 = lien de la vidéo à commenter
                --es android.intent.extra.TEXT "$(cat "$f")" >/dev/null 2>&1 \
               && echo "✅ Script ouvert dans le Prompteur (copie : Téléchargements/$(basename "$f"))." \
               || echo "✅ Script prêt : Téléchargements/$(basename "$f") (importe-le dans le Prompteur)."
-            command -v termux-notification >/dev/null && termux-notification --id commentaire --title "🎙 Commentaire" --content "Script prêt et chargé dans le Prompteur ✓" >/dev/null 2>&1
+            command -v termux-notification >/dev/null && { timeout 5 termux-notification --id commentaire --title "🎙 Commentaire" --content "Script prêt et chargé dans le Prompteur ✓" >/dev/null 2>&1 </dev/null & }
             echo
             echo "👉 À TOI, et c'est tout : lance l'enregistrement de la caméra, puis ▶ dans le Prompteur, et lis jusqu'au bout."
             echo "   À la fin, arrête l'enregistrement : le Prompteur envoie la vidéo dans Drive et lance le montage tout seul"
@@ -341,10 +341,10 @@ echo "📋 Vidéos en attente : $nb"
 echo "   (les vidéos partagées avant sont bien gardées, même dans une nouvelle fenêtre)"
 echo
 n=0
-while IFS= read -r l; do
+while IFS= read -r -u 3 l; do
   [ -n "$l" ] || continue
   n=$((n + 1)); echo "  $n. $l"
-done < "$FILE"
+done 3< "$FILE"
 echo
 echo "  Entrée       = J'AI FINI : lancer ces $nb vidéo(s) ensemble"
 echo "  a  + Entrée  = attendre : partage la vidéo suivante"
