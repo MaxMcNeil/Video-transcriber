@@ -292,7 +292,7 @@ def consigne_langue(langue):
     if langue == "ar":
         return ("- LANGUE : arabe PARLÉ très simple (عربية محكية بسيطة), comme dans un podcast ou un talk-show, compris dans tout le monde arabe — ni arabe littéraire (jamais « إنّ » en tête, « لقد », « قد » + passé, « حيث إنّ », « تجدر الإشارة إلى »), ni dialecte régional marqué. Tous les noms propres "
                 "en écriture arabe, jamais en lettres latines (محمد بن سلمان, السعودية, ماكغريغور…). "
-                "S'adresser au public TOUJOURS au pluriel (أنتم، تعلمون، اشتركوا), jamais au singulier ni au féminin.")
+                "S'adresser au public TOUJOURS au pluriel (أنتم، شوفوا، تخيّلوا), jamais au singulier ni au féminin.")
     return (f"- LANGUE : {LANGUE[langue]} uniquement ; les noms propres dans l'écriture et l'orthographe usuelles "
             f"de cette langue.")
 
