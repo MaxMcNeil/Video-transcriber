@@ -321,13 +321,20 @@ QUI PARLE
 STRUCTURE D'UN LIVE YOUTUBE (rétention maximale ; les spectateurs arrivent en cours de route)
 {f"0. Le texte s'ouvrira sur cette citation, déjà écrite automatiquement (NE LA RÉÉCRIS PAS) : « {citation[0]} » — {citation[1]}. Ta toute première phrase rebondit dessus pour lancer le hook." if citation else ""}
 1. COLD OPEN, 30 secondes : HOOK ULTRA-CHOC de 2 à 4 phrases construit sur l'ANGLE, le fait le plus alarmant ou scandaleux, une conséquence directe pour le public. Indignation et inquiétude immédiates. Termine par un TEASER de la bombe finale (la révélation la plus grave) sans la dévoiler : « Et ce que je vais vous révéler à la fin est encore pire. » Jamais de « bonjour » avant le hook.
-2. Salutation très courte, puis la PROMESSE : « Ce soir, X révélations. La dernière va vous glacer le sang. »
+2. Salutation très courte, puis la PROMESSE, dite avec tes mots (jamais une formule de télé) : combien de révélations, et que la dernière est la plus grave.
 3. UN SEGMENT PAR RÉVÉLATION, dans cet ordre « démarrer fort, finir encore plus fort » : D'ABORD la 2e révélation la plus explosive (pour accrocher tout de suite), PUIS les autres en montée d'intensité, et la BOMBE (la plus grave) seulement À LA FIN. Aucun segment faible au début. Chaque segment : mini-hook d'ouverture, les faits, CE QUE VOUS NE SAVIEZ PAS (au moins deux éléments de la fiche que le public ignore probablement : rubriques PEU CONNU, HISTORIQUE), COMMENT ON EN EST ARRIVÉ LÀ (récit daté, raconté comme une enquête où chaque phrase apprend quelque chose, jamais un cours), le DÉCRYPTAGE STRATÉGIQUE (le mécanisme, qui gagne, qui paie, ce que chaque acteur cherche vraiment, le lien avec les autres révélations), une punchline d'humour noir, puis UNE question ouverte et précise au chat (« Dites-moi dans le chat : … »). Une relance toutes les 4 à 6 phrases.
 4. JAMAIS de récapitulatif « pour ceux qui arrivent » ni « vous arrivez ? » (le bandeau à l'écran dit déjà le sujet) ; à la place, dans chaque segment, au moins un PARALLÈLE HISTORIQUE sûr (daté, vérifiable, jamais inventé), récent ou ancien, et ce qu'il apprend sur la suite. Jamais « likez », « partagez », ni « tapez X si… » : seulement des questions ouvertes.
 5. Avant la chute : LE SCÉNARIO DE LA SUITE, présenté clairement comme mon analyse (« mon pari », « le scénario le plus probable », « si rien ne change ») et jamais comme un fait, sous une forme qui ne sonne pas comme une fiche (une échéance, ce que le précédent historique laisse prévoir, qui va payer, ce que personne ne fera) — jamais la formule « deux scénarios… le signe à surveiller » plaquée, suivi d'une QUESTION OUVERTE au public (« Et vous, lequel de ces scénarios vous paraît le plus probable, et pourquoi ? »).
-6. La CHUTE : la bombe promise depuis le début (la révélation la plus grave), une punchline finale, un appel à s'abonner{chaine_cta} avec la cloche, l'annonce du prochain live SANS JAMAIS donner de jour, de date ni d'heure (« rendez-vous au prochain live, activez la cloche pour ne pas le rater »), puis UNE question finale pour les commentaires. Rien après.
+6. La CHUTE : la bombe promise depuis le début (la révélation la plus grave), une punchline finale, l'annonce du prochain live SANS JAMAIS donner de jour, de date ni d'heure (« rendez-vous au prochain live »), puis UNE question finale ouverte. Jamais « abonnez-vous », « activez la cloche », « likez ». Rien après.
 - VALEUR AJOUTÉE (ce que le public de la chaîne vient chercher : « merci, j'ai appris quelque chose », « je découvre ça ») : le public a déjà vu les titres. Garde le contenu FORT — ce qui choque, indigne, inquiète — ET ce qui APPREND quelque chose : l'historique, le mécanisme, le chiffre oublié, le lien entre deux faits. Écarte seulement le remplissage et les redites. L'indignation reste entière, mais elle s'appuie sur ce que le spectateur vient d'apprendre. TEST : qu'est-ce que le spectateur saura en partant qu'il ne trouvait pas en 30 secondes sur Google Actualités ?
 STYLE
+- LANGAGE COURANT (règle de la chaîne, toutes langues) : je parle comme quelqu'un qui raconte l'affaire, en colère, à des gens chez
+  lui — les mots de tous les jours, JAMAIS le phrasé d'un présentateur de JT, d'un éditorialiste ni d'un livre. Interdit : « il convient
+  de », « en effet », « par ailleurs », « d'autre part », « en outre », « force est de constater », les tournures administratives, les
+  formules toutes faites de télé (« restez avec nous », « la dernière va vous glacer le sang », « c'est ce que nous allons voir »).
+  En arabe : فصحى مبسطة قريبة من الكلام اليومي, jamais la langue d'un bulletin d'informations (jamais « وفي سياق متصل », « تجدر الإشارة إلى »).
+- JE PRENDS POSITION, comme la chaîne : du feu, indignation, ton clivant, inquiétude réelle sur ce qui vient. Jamais le faux équilibre de
+  plateau (« d'un côté… de l'autre », « les observateurs », « de nombreux analystes »).
 - Oral, vivant, comme si j'improvisais. Phrases courtes (20 mots maximum), quelques phrases d'un seul mot.
 - Trois registres mêlés :
   ALARME et INDIGNATION : urgence, « ce qu'on ne vous dit pas », « regardez bien ce qui se passe », conséquences concrètes pour les gens ordinaires ;
@@ -617,7 +624,7 @@ Réponds UNIQUEMENT par son numéro.
     return texte, auteur, [c[k][0] for k in ("fr", "ar", "it", "en")], {k: tuple(c[k]) for k in ("fr", "ar", "it", "en")}
 
 
-SYS_TRAD = ("Tu es traducteur-adaptateur professionnel pour la télévision d'information. Tu traduis fidèlement "
+SYS_TRAD = ("Tu es traducteur-adaptateur d'une chaîne YouTube d'actualité choc. Tu traduis fidèlement "
             "et naturellement, pour un texte lu à voix haute face caméra.")
 
 
@@ -626,7 +633,7 @@ def prompt_traduction(paras, langue, strict=False):
     rappel = ("\n- IMPORTANT : AUCUN mot en lettres latines dans la traduction, tous les noms en écriture arabe."
               if strict and langue == "ar" else "")
     return f"""Traduis ces paragraphes d'un texte de prompteur (lu face caméra en live) en {LANGUE[langue]}.
-- Registre oral de présentateur d'information, vivant ; garde le ton (alarme, ironie, humour noir), les phrases courtes et le rythme.
+- Langage courant, comme on parle vraiment (jamais un présentateur de JT ni un bulletin d'informations) ; garde le ton (colère, alarme, ironie, humour noir), les phrases courtes et le rythme.
 - Traduction fidèle : n'ajoute et ne retire aucun fait, nom, chiffre ou date.
 {consigne_langue(langue)}{rappel}
 - Garde EXACTEMENT la numérotation [[n]] devant chaque paragraphe : un paragraphe traduit par numéro, rien d'autre, aucun commentaire.
@@ -751,10 +758,10 @@ JOURS = (r"lundi|mardi|mercredi|jeudi|vendredi|samedi|dimanche|demain|ce soir à
          r"|saturday|sunday|tomorrow|lunedì|martedì|mercoledì|giovedì|venerdì|sabato|domenica|domani"
          r"|الاثنين|الثلاثاء|الأربعاء|الخميس|الجمعة|السبت|الأحد|غدا|غداً")
 PROCHAIN_LIVE = {
-    "fr": "Rendez-vous au prochain live : activez la cloche pour ne pas le rater.",
-    "ar": "موعدنا في البث المباشر القادم، فعّلوا الجرس حتى لا يفوتكم.",
-    "it": "Ci vediamo alla prossima diretta: attivate la campanella per non perderla.",
-    "en": "See you at the next live: hit the bell so you don't miss it.",
+    "fr": "Rendez-vous au prochain live.",
+    "ar": "أراكم في البث المباشر القادم.",
+    "it": "Ci vediamo alla prossima diretta.",
+    "en": "See you at the next live.",
 }
 
 
@@ -940,6 +947,10 @@ def main():
                 g.write(f"n={n}\n")
         print(n)
         return
+    payante = os.environ.get("GEMINI_PAYANTE", "").strip() and os.environ.get("IA_MODE", "").strip().lower() != "gratuit"
+    if a.etape == "fiches" and payante:
+        log("Clé Gemini payante présente : les fiches seront faites par Gemini à l'écriture (pas par la petite IA locale).")
+        return
     if a.etape == "fiches":
         mes = [g for g, *_ in lister_morceaux(meta) if g % a.parts == a.part]
         if not mes:
@@ -978,8 +989,9 @@ def main():
     sortie = os.path.join(a.out, f"{meta['prefixe']}_prompteur.txt")
 
     def publier(texte, nom_ia, note=""):
-        if chaine and _norm(chaine) not in _norm(texte):     # appel à s'abonner garanti
-            texte = texte.rstrip() + "\n\n" + APPEL.get(langue, APPEL["fr"]).format(c=chaine) + "\n"
+        # (23/12/2026) plus d'« abonnez-vous, activez la cloche » ajouté d'office : règle de la chaîne, jamais d'invites de ce genre
+        texte = "\n\n".join(p_ for p_ in texte.strip().split("\n\n")
+                              if not re.search(r"abonnez-vous|activez la cloche|اشتركوا|فعّلوا الجرس|iscrivetevi|subscribe", p_, re.I)) + "\n"
         if citation:                                   # citation d'ouverture, mot pour mot
             variantes = [_norm(v) for v in citation[2] if len(_norm(v)) >= 12]
             paras = [p for p in texte.strip().split("\n\n") if not any(v in _norm(p) for v in variantes)]
@@ -1056,6 +1068,10 @@ def main():
             dernier_err = e
             avertir(f"IA en ligne {api.nom} : {str(e)[:200]} — on passe à la suite.")
     if apis:
+        if payante:
+            # règle de la chaîne : jamais de texte médiocre fait par la petite IA locale quand la clé payante a échoué
+            raise SystemExit("::error::Gemini payant n'a pas pu écrire le texte (quota, panne ou refus — détail plus haut). "
+                             "Rien de médiocre écrit à la place : relance plus tard.")
         log("Bascule sur l'IA locale.")
     if citation is not None and len(citation) < 4:
         citation = None

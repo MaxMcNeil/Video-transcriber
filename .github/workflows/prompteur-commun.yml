@@ -22,6 +22,8 @@ on:
         required: false
       GROQ_API_KEY:
         required: false
+      GEMINI_PAYANTE:
+        required: false
 
 permissions:
   contents: write
@@ -64,6 +66,8 @@ jobs:
         env:
           LANGUE: ${{ inputs.langue }}
           PART: ${{ matrix.part }}
+          GEMINI_PAYANTE: ${{ secrets.GEMINI_PAYANTE }}
+          IA_MODE: ${{ vars.IA_MODE }}
         run: python prompteur.py --etape compter --part "$PART" --parts "$PARTS" --langue "$LANGUE"
 
       - name: Installer le moteur IA local
@@ -78,6 +82,8 @@ jobs:
           LANGUE: ${{ inputs.langue }}
           IA: ${{ inputs.ia }}
           PART: ${{ matrix.part }}
+          GEMINI_PAYANTE: ${{ secrets.GEMINI_PAYANTE }}
+          IA_MODE: ${{ vars.IA_MODE }}
         run: python prompteur.py --etape fiches --part "$PART" --parts "$PARTS" --langue "$LANGUE" --ia "$IA"
 
       - name: Envoyer les fiches
@@ -136,6 +142,9 @@ jobs:
           EN_LIGNE: ${{ inputs.en_ligne }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+          # clé Gemini PAYANTE (même secret que tes autres dépôts) : si elle existe, elle seule écrit — jamais l'IA locale de repli
+          GEMINI_PAYANTE: ${{ secrets.GEMINI_PAYANTE }}
+          IA_MODE: ${{ vars.IA_MODE }}
           PROMPTEUR_LIMITE_MIN: "300"
         run: |
           mkdir -p out work/fiches
