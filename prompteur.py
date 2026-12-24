@@ -26,7 +26,7 @@ LANGUE = {
     "fr": "français",
     "it": "italien",
     "en": "anglais",
-    "ar": "arabe standard moderne (فصحى), fluide et oral",
+    "ar": "arabe PARLÉ très simple (عربية محكية بسيطة, comme dans un podcast), ni littéraire ni dialecte marqué",
 }
 LONGUEURS = {"court": 450, "moyen": 900, "long": 1500, "tres-long": 2250}
 REFUS = re.compile(
@@ -290,9 +290,9 @@ FICHES :
 
 def consigne_langue(langue):
     if langue == "ar":
-        return ("- LANGUE : arabe standard moderne (فصحى) UNIQUEMENT, sans aucun mot de dialecte. Tous les noms propres "
+        return ("- LANGUE : arabe PARLÉ très simple (عربية محكية بسيطة), comme dans un podcast ou un talk-show, compris dans tout le monde arabe — ni arabe littéraire (jamais « إنّ » en tête, « لقد », « قد » + passé, « حيث إنّ », « تجدر الإشارة إلى »), ni dialecte régional marqué. Tous les noms propres "
                 "en écriture arabe, jamais en lettres latines (محمد بن سلمان, السعودية, ماكغريغور…). "
-                "S'adresser au public TOUJOURS au pluriel (أنتم، تعلمون، اشتركوا), jamais au singulier ni au féminin.")
+                "S'adresser au public TOUJOURS au pluriel (أنتم، شوفوا، تخيّلوا), jamais au singulier ni au féminin.")
     return (f"- LANGUE : {LANGUE[langue]} uniquement ; les noms propres dans l'écriture et l'orthographe usuelles "
             f"de cette langue.")
 
@@ -332,7 +332,7 @@ STYLE
   lui — les mots de tous les jours, JAMAIS le phrasé d'un présentateur de JT, d'un éditorialiste ni d'un livre. Interdit : « il convient
   de », « en effet », « par ailleurs », « d'autre part », « en outre », « force est de constater », les tournures administratives, les
   formules toutes faites de télé (« restez avec nous », « la dernière va vous glacer le sang », « c'est ce que nous allons voir »).
-  En arabe : فصحى مبسطة قريبة من الكلام اليومي, jamais la langue d'un bulletin d'informations (jamais « وفي سياق متصل », « تجدر الإشارة إلى »).
+  En arabe : arabe PARLÉ très simple (عربية محكية بسيطة, comme dans un podcast), jamais littéraire ni bulletin d'informations (jamais « إنّ » en tête, « لقد », « وفي سياق متصل », « تجدر الإشارة إلى »).
 - JE PRENDS POSITION, comme la chaîne : du feu, indignation, ton clivant, inquiétude réelle sur ce qui vient. Jamais le faux équilibre de
   plateau (« d'un côté… de l'autre », « les observateurs », « de nombreux analystes »).
 - Oral, vivant, comme si j'improvisais. Phrases courtes (20 mots maximum), quelques phrases d'un seul mot.
