@@ -39,12 +39,10 @@ parcours() {    # le chemin complet d'une vidéo commentée, affiché au début 
   echo "      → je m'en occupe maintenant, depuis ce partage."
   echo "   2. Le prompteur (OSINT-teleprompter-, mode « commentaire d'une vidéo ») écrit ton script"
   echo "      → je le lance juste après ; prêt en ≈ 5 à 10 min, dans le dossier prompter/ (…_commentaire-…)."
-  echo "   3. TOI : tu t'enregistres en lisant le script (fichier « moi… »). À chaque « 🎬 ÉCOUTEZ ÇA », dis-le"
-  echo "      bien : c'est le signal qui relance la vidéo commentée au montage."
-  echo "   4. Le montage, au choix :"
-  echo "      • fond vert → lance ton workflow fond vert habituel avec « 🔗 Chaîne — mode du Montage »"
-  echo "        = commentaire d'une vidéo (le Montage suit tout seul) ;"
-  echo "      • sans fond vert → dépose ta vidéo « moi… » et lance Montage LV final, « 🎙 Mode » = commentaire d'une vidéo."
+  echo "   3. Le script s'ouvre tout seul dans le Prompteur. TOI : enregistre-toi avec la caméra du téléphone en le lisant."
+  echo "      À chaque « 🎬 ÉCOUTEZ ÇA », dis-le bien : c'est le signal qui relance la vidéo commentée au montage."
+  echo "   4. Lu jusqu'au bout → le Prompteur envoie ton enregistrement dans Drive et lance tout seul le montage"
+  echo "      (fond vert retiré s'il y en a, yeux, Montage LV final en mode commentaire). Rien à lancer."
   echo "   ⚠ Ne supprime pas la vidéo de « montage-joints » avant la fin du montage. Pas de Shorts dans ce mode."
   echo
 }
@@ -167,9 +165,29 @@ commenter() {   # $1 = lien de la vidéo à commenter
         echo "   Dans ≈ 5 à 10 min : ton script dans OSINT-teleprompter-, dossier prompter/ (…_commentaire-…)."
         echo "   La vidéo reste dans « $JOINTS » pour le fond vert et le Montage (mode commentaire d'une vidéo)."
         echo
-        echo "👉 Étapes 1 et 2 faites. À toi : étape 3 (enregistrement), puis étape 4 (montage) :"
-        echo
-        parcours
+        # 🎙 (24/12/2026) DE A À Z : j'attends le script, je le charge dans le Prompteur ; quand tu l'as lu jusqu'au bout,
+        # le Prompteur envoie ton enregistrement au montage (fond vert ou non) — tu n'as plus rien à lancer
+        echo "⏳ J'attends ton script (≈ 5 à 10 min), puis je l'ouvre dans le Prompteur…"
+        command -v termux-notification >/dev/null && termux-notification --id commentaire --title "🎙 Commentaire" --content "Script en cours d'écriture…" >/dev/null 2>&1
+        if gh run watch "$id" -R "$OSINT" --exit-status --interval 30 >/dev/null 2>&1; then
+          dos="$(gh api "repos/$OSINT/contents/prompter" -q '[.[]|select(.type=="dir" and (.name|test("_commentaire-")))|.name]|sort|last' 2>/dev/null)"
+          f="$HOME/storage/downloads/commentaire-$(date +%Y%m%d-%H%M).txt"
+          if [ -n "$dos" ] && gh api -H "Accept: application/vnd.github.raw" "repos/$OSINT/contents/prompter/$dos/script_teleprompter.txt" > "$f" 2>/dev/null && [ -s "$f" ]; then
+            am start -a android.intent.action.SEND -t text/plain -n com.tele.prompteur/com.tele.prompter.MainActivity \
+               --es android.intent.extra.TEXT "$(cat "$f")" >/dev/null 2>&1 \
+              && echo "✅ Script ouvert dans le Prompteur (copie : Téléchargements/$(basename "$f"))." \
+              || echo "✅ Script prêt : Téléchargements/$(basename "$f") (importe-le dans le Prompteur)."
+            command -v termux-notification >/dev/null && termux-notification --id commentaire --title "🎙 Commentaire" --content "Script prêt et chargé dans le Prompteur ✓" >/dev/null 2>&1
+            echo
+            echo "👉 À TOI, et c'est tout : lance l'enregistrement de la caméra, puis ▶ dans le Prompteur, et lis jusqu'au bout."
+            echo "   À la fin, arrête l'enregistrement : le Prompteur envoie la vidéo dans Drive et lance le montage tout seul"
+            echo "   (fond vert retiré s'il y en a, yeux, puis Montage LV final en mode commentaire)."
+          else
+            echo "⚠️  Script écrit mais pas récupéré : il est dans OSINT-teleprompter-, dossier prompter/ (…_commentaire-…)."
+          fi
+        else
+          echo "❌ L'écriture du script a échoué : https://github.com/$OSINT/actions/runs/$id"
+        fi
         read -r -t 300 _ || true; return 0
       fi
     fi
