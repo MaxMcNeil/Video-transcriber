@@ -169,6 +169,12 @@ jobs:
             gh release create transcriptions -t "Transcriptions" -n "Transcriptions et textes prompteur"
           shopt -s nullglob
           gh release upload transcriptions out/*_prompteur*.txt out/*_fiche.txt --clobber
+          # 📦 (24/12/2026) UNE release par run avec tout son paquet (textes prompteur, toutes langues, fiche)
+          p=$(ls out/*_prompteur.txt out/*_prompteur*.txt 2>/dev/null | head -n1)
+          N=$(basename "${p:-run}" .txt | sed 's/_prompteur.*//' | tr -c 'A-Za-z0-9_.-' '-' | sed 's/-*$//' | cut -c1-60)
+          TAG="paquet-${N}-${GITHUB_RUN_ID}"
+          gh release create "$TAG" -t "📦 ${N}" -n "Tout le paquet de ce run : texte(s) prompteur (à charger dans le Prompteur) et fiche." out/*_prompteur*.txt out/*_fiche.txt \
+            && echo "✅ Paquet du run : release $TAG" >> "$GITHUB_STEP_SUMMARY" || echo "::warning::release du paquet non créée"
           {
             echo "## Texte prompteur (Release **transcriptions**)"
             for f in out/*_prompteur*.txt out/*_fiche.txt; do echo "- \`$(basename "$f")\`"; done
