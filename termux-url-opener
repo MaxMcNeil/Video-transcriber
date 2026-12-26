@@ -146,6 +146,26 @@ commenter() {   # $1 = lien de la vidéo à commenter
   done
   rclone lsf "$rem:$JOINTS/$nom" >/dev/null 2>&1 && [ -n "$(rclone lsf "$rem:$JOINTS/$nom" 2>/dev/null)" ] \
     || { echo "❌ La vidéo n'a pas pu être déposée dans Drive (connexion ?). Partage-la à nouveau."; read -r -t 60 _ || true; return 1; }
+  # 🌍 vidéo YouTube proposée en plusieurs langues : la piste doublée dans la langue de TON script (si elle existe) est
+  # déposée à côté (Drive montage-joints-doublages) ; si la vidéo doit être traduite, c'est elle qui sert de voix
+  if printf '%s' "$url" | grep -qiE 'youtu\.?be'; then
+    local fid
+    fid="$(timeout 120 yt-dlp --js-runtimes node -J --no-playlist --no-warnings "$url" 2>/dev/null | python3 -c '
+import json, sys
+j = json.load(sys.stdin); t = sys.argv[1]
+A = [f for f in j.get("formats", []) if f.get("vcodec") == "none" and f.get("acodec") not in (None, "none")]
+lg = lambda f: str(f.get("language") or "")[:2].lower()
+langs = {lg(f) for f in A if lg(f)}
+orig = {lg(f) for f in A if "original" in str(f.get("format_note") or "").lower()}
+c = sorted([f for f in A if lg(f) == t], key=lambda f: f.get("abr") or 0, reverse=True)
+print(c[0]["format_id"] if len(langs) > 1 and c and t not in orig else "")' "$langue" 2>/dev/null)"
+    if [ -n "$fid" ] && timeout 600 yt-dlp --js-runtimes node -q --no-playlist -f "$fid" \
+         -o "$W/${nom%.*}.doublage-$langue.%(ext)s" "$url" 2>/dev/null; then
+      local dbl; dbl="$(find "$W" -type f -name "*.doublage-$langue.*" | head -n1)"
+      [ -n "$dbl" ] && rclone copyto "$dbl" "$rem:montage-joints-doublages/$(basename "$dbl")" --retries 3 -q \
+        && echo "🌍 YouTube propose cette vidéo en « $langue » : la piste doublée servira de voix si une traduction est nécessaire."
+    fi
+  fi
   rm -rf "$W"
   # le prompteur en mode commentaire, sur CETTE vidéo (jamais une autre du dossier)
   echo "🚀 Lancement du prompteur (mode commentaire, script en $langue, ≈ $duree min)…"
@@ -163,6 +183,8 @@ commenter() {   # $1 = lien de la vidéo à commenter
         echo
         echo "✅ C'est lancé : https://github.com/$OSINT/actions/runs/$id"
         echo "   Dans ≈ 5 à 10 min : ton script dans OSINT-teleprompter-, dossier prompter/ (…_commentaire-…)."
+        echo "   🌍 Vidéo dans une autre langue que ton script ? Elle est d'abord TRADUITE toute seule (voix off dans ta langue,"
+        echo "      gros sous-titres en haut) : compte 5 à 15 min de plus. Rien à faire de ta part."
         echo "   La vidéo reste dans « $JOINTS » pour le fond vert et le Montage (mode commentaire d'une vidéo)."
         echo
         # 🎙 (24/12/2026) DE A À Z : j'attends le script, je le charge dans le Prompteur ; quand tu l'as lu jusqu'au bout,
