@@ -9,6 +9,7 @@ termux-wake-lock 2>/dev/null || true
 # mises à jour automatiques (script de lancement + ce script pour la prochaine fois)
 curl -fsSL -o ~/yt2release.sh.new "$RAW/yt2release.sh" && mv ~/yt2release.sh.new ~/yt2release.sh || true
 curl -fsSL -o ~/bin/termux-file-editor.new "$RAW/termux-file-editor" && mv ~/bin/termux-file-editor.new ~/bin/termux-file-editor && chmod +x ~/bin/termux-file-editor || true
+curl -fsSL -o ~/document.sh.new "$RAW/document.sh" && mv ~/document.sh.new ~/document.sh || rm -f ~/document.sh.new   # 📄 document à commenter
 if [ -z "${YT2R_MAJ:-}" ] && curl -fsSL -o ~/bin/termux-url-opener.new "$RAW/termux-url-opener"; then
   if ! cmp -s ~/bin/termux-url-opener.new ~/bin/termux-url-opener; then
     chmod +x ~/bin/termux-url-opener.new && mv ~/bin/termux-url-opener.new ~/bin/termux-url-opener
@@ -343,11 +344,14 @@ if [ ${#trouves[@]} -eq 1 ] && { [ -z "$EST_YT" ] || [ ! -s "$FILE" ]; }; then
   echo "  Entrée       = 📝 TRANSCRIPTION (comme d'habitude)"
   echo "  c  + Entrée  = 🎙  VIDÉO À COMMENTER (prompteur + montage « commentaire d'une vidéo »)"
   echo "  t  + Entrée  = 🌍 TRADUIRE LA VIDÉO (voix off et/ou sous-titres en fr, ar, it, en)"
+  EST_DOC=""; printf '%s' "${trouves[0]%%\?*}" | grep -qiE '\.(pdf|jpe?g|png|webp|heic)$' && EST_DOC=1
+  [ -n "$EST_DOC" ] && echo "  d  + Entrée  = 📄 DOCUMENT À COMMENTER (ce PDF / cette image → script, montage, publication)"
   echo
   read -r -t "$([ -n "$EST_YT" ] && echo 30 || echo 120)" quoi || quoi=""
   case "$(printf '%s' "$quoi" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
     c|commentaire|commenter) commenter "${trouves[0]}"; exit $? ;;
     t|traduire|traduction) traduire "${trouves[0]}"; exit $? ;;
+    d|doc|document) [ -f ~/document.sh ] || curl -fsSL -o ~/document.sh "$RAW/document.sh"; exec bash ~/document.sh "${trouves[0]}" ;;
     a|x) PRECHOIX="$quoi" ;;      # « a » / « x » tapé tout de suite : transcription, et ce choix est gardé
   esac
 fi

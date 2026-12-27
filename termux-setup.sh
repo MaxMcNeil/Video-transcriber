@@ -16,6 +16,7 @@ mkdir -p ~/bin
 curl -fsSL -o ~/bin/termux-url-opener "$RAW/termux-url-opener"
 chmod +x ~/bin/termux-url-opener
 curl -fsSL -o ~/bin/termux-file-editor "$RAW/termux-file-editor" && chmod +x ~/bin/termux-file-editor   # partages TikTok / Instagram (bouton EDIT)
+curl -fsSL -o ~/document.sh "$RAW/document.sh"   # 📄 PDF / photo partagés → document à commenter
 
 # Raccourci : « yt LIEN1 LIEN2 » au lieu de « bash ~/yt2release.sh … »
 grep -q "alias yt=" ~/.bashrc 2>/dev/null || \
