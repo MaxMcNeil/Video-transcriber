@@ -297,12 +297,7 @@ def consigne_langue(langue):
             f"de cette langue.")
 
 
-APPEL = {
-    "fr": "Abonnez-vous à « {c} », activez la cloche, et dites-moi en commentaire ce que vous en pensez.",
-    "ar": "اشتركوا في قناة « {c} » وفعّلوا الجرس، واكتبوا لي رأيكم في التعليقات.",
-    "it": "Iscrivetevi a « {c} », attivate la campanella e scrivetemi nei commenti cosa ne pensate.",
-    "en": "Subscribe to “{c}”, hit the bell, and tell me in the comments what you think.",
-}
+# (27/12/2026) ancien appel « abonnez-vous / activez la cloche » supprimé : règle de la chaîne, jamais d'invites de ce genre
 
 
 def prompt_ecriture(fiche, nb_sources, langue, mots, chaine, citation=None):
@@ -992,6 +987,14 @@ def main():
         # (23/12/2026) plus d'« abonnez-vous, activez la cloche » ajouté d'office : règle de la chaîne, jamais d'invites de ce genre
         texte = "\n\n".join(p_ for p_ in texte.strip().split("\n\n")
                               if not re.search(r"abonnez-vous|activez la cloche|اشتركوا|فعّلوا الجرس|iscrivetevi|subscribe", p_, re.I)) + "\n"
+        try:      # ✅ conformité finale (27/12/2026, même règle que OSINT) : tapez 1 / écrivez X si… / « ceux qui arrivent » retirés
+            import conformite
+            texte, n_conf = conformite.nettoyer(texte)
+            texte = texte.strip() + "\n"
+            if n_conf:
+                log(f"Conformité : {n_conf} phrase(s) retirée(s) ou raccourcie(s)")
+        except Exception as e:  # noqa: BLE001
+            log(f"Conformité ignorée ({str(e)[:60]})")
         if citation:                                   # citation d'ouverture, mot pour mot
             variantes = [_norm(v) for v in citation[2] if len(_norm(v)) >= 12]
             paras = [p for p in texte.strip().split("\n\n") if not any(v in _norm(p) for v in variantes)]
