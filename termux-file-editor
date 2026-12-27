@@ -1,8 +1,34 @@
 #!/data/data/com.termux/files/usr/bin/bash
-# Partage d'un TEXTE vers Termux (TikTok, Instagram, X… envoient « Regarde cette vidéo… https://vm.tiktok.com/… ») :
-# Termux propose « Save file in ~/downloads/ » → touche EDIT : ce script retrouve le lien dans le texte et ouvre le MÊME
-# menu que pour YouTube (transcrire / commenter / traduire).
-f="$1"; t=$(cat "$f" 2>/dev/null); rm -f "$f"
+# Partage d'un FICHIER vers Termux (Termux propose « Save file in ~/downloads/ » → touche EDIT) :
+#   • 📄 PDF ou PHOTO (rapport, loi, article de presse, courrier…) → DOCUMENT À COMMENTER : script au prompteur, puis ton
+#     enregistrement part tout seul au montage et à la publication (comme un commentaire de vidéo) — voir document.sh ;
+#   • TEXTE (TikTok, Instagram, X… envoient « Regarde cette vidéo… https://vm.tiktok.com/… ») : le lien est retrouvé et
+#     le MÊME menu que pour YouTube s'ouvre (transcrire / commenter / traduire).
+RAW="https://raw.githubusercontent.com/MaxMcNeil/Video-transcriber/main"
+f="$1"
+# mise à jour automatique (ce script + le parcours « document à commenter »)
+curl -fsSL -o ~/document.sh.new "$RAW/document.sh" 2>/dev/null && mv ~/document.sh.new ~/document.sh || rm -f ~/document.sh.new
+if [ -z "${TFE_MAJ:-}" ] && curl -fsSL -o ~/bin/termux-file-editor.new "$RAW/termux-file-editor" 2>/dev/null; then
+  if ! cmp -s ~/bin/termux-file-editor.new ~/bin/termux-file-editor; then
+    chmod +x ~/bin/termux-file-editor.new && mv ~/bin/termux-file-editor.new ~/bin/termux-file-editor
+    TFE_MAJ=1 exec bash ~/bin/termux-file-editor "$@"      # relance tout de suite la nouvelle version
+  fi
+  rm -f ~/bin/termux-file-editor.new
+fi
+case "$(printf '%s' "$f" | tr '[:upper:]' '[:lower:]')" in
+  *.pdf|*.jpg|*.jpeg|*.png|*.webp|*.heic|*.heif)
+    [ -f ~/document.sh ] || curl -fsSL -o ~/document.sh "$RAW/document.sh"
+    exec bash ~/document.sh "$f" ;;
+esac
+# fichier sans extension : un PDF ou une image reste reconnu à son contenu
+if command -v file >/dev/null 2>&1; then
+  case "$(file -b --mime-type "$f" 2>/dev/null)" in
+    application/pdf|image/jpeg|image/png|image/webp|image/heic|image/heif)
+      [ -f ~/document.sh ] || curl -fsSL -o ~/document.sh "$RAW/document.sh"
+      exec bash ~/document.sh "$f" ;;
+  esac
+fi
+t=$(cat "$f" 2>/dev/null); rm -f "$f"
 if printf '%s' "$t" | grep -qE 'https?://'; then
   exec ~/bin/termux-url-opener "$t"
 else
