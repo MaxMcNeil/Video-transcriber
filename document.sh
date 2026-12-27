@@ -17,7 +17,13 @@ touch "$FILE"
 if [ -n "$src" ]; then
   if [ -f "$src" ]; then      # copie gardée hors de ~/downloads (Termux peut y écraser le fichier au partage suivant)
     mkdir -p ~/.documents-a-commenter
-    n=$(printf '%s' "$(basename "$src")" | tr -c 'A-Za-z0-9._-' '_' | cut -c1-70)
+    # nom raccourci SANS jamais couper l'extension (27/12 : « …_2.jp » → document ignoré par le workflow)
+    b=$(basename "$src"); e=""; case "$b" in *.*) e=".${b##*.}"; b="${b%.*}" ;; esac
+    e=$(printf '%s' "$e" | tr -c 'A-Za-z0-9.' '_' | cut -c1-6 | tr '[:upper:]' '[:lower:]')
+    if [ -z "$e" ] || [ "$e" = "." ]; then      # pas d'extension : type reconnu au contenu
+      case "$(file -b --mime-type "$src" 2>/dev/null)" in application/pdf) e=.pdf ;; image/png) e=.png ;; image/webp) e=.webp ;; image/heic|image/heif) e=.heic ;; *) e=.jpg ;; esac
+    fi
+    n="$(printf '%s' "$b" | tr -c 'A-Za-z0-9._-' '_' | cut -c1-50)$e"
     case "$(printf '%s' "$n" | tr '[:upper:]' '[:lower:]')" in moi*) n="doc-$n" ;; esac
     dst="$HOME/.documents-a-commenter/$(date +%H%M%S)-$n"
     cp "$src" "$dst" && rm -f "$src"
