@@ -297,12 +297,7 @@ def consigne_langue(langue):
             f"de cette langue.")
 
 
-APPEL = {
-    "fr": "Abonnez-vous à « {c} », activez la cloche, et dites-moi en commentaire ce que vous en pensez.",
-    "ar": "اشتركوا في قناة « {c} » وفعّلوا الجرس، واكتبوا لي رأيكم في التعليقات.",
-    "it": "Iscrivetevi a « {c} », attivate la campanella e scrivetemi nei commenti cosa ne pensate.",
-    "en": "Subscribe to “{c}”, hit the bell, and tell me in the comments what you think.",
-}
+# (27/12/2026) ancien appel « abonnez-vous / activez la cloche » supprimé : règle de la chaîne, jamais d'invites de ce genre
 
 
 def prompt_ecriture(fiche, nb_sources, langue, mots, chaine, citation=None):
