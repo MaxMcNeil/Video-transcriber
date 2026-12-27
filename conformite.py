@@ -14,7 +14,7 @@ from __future__ import annotations
 import re
 
 INVITE = re.compile(
-    r"\b(tapez\s+(\d|«|\"|oui\b|non\b|(?-i:[A-ZÉ]{2,}\b))|[ée]crivez\s+(«|\"|oui\b|non\b|\d|(?-i:[A-ZÉ]{2,}\b)|le\s+mot|\S+\s+(dans\s+le\s+chat|si)\b)|"
+    r"\b(tapez\s+(\d|«|\"|oui\b|non\b|(?-i:[A-ZÉ]{2,}\b))|[ée]crivez(?:[- ]moi)?\s+(«|\"|oui\b|non\b|\d|(?-i:[A-ZÉ]{2,}\b)|le\s+mot|\S+\s+(dans\s+le\s+chat|si)\b)|"
     r"[ée]crivez[- ]moi\s+dans\s+le\s+chat|commentez|likez|liker|lâchez\s+un\s+(like|pouce)|mettez\s+(un\s+)?(like|pouce)|"
     r"partagez\s+(cette|ce|la|le)\s+(vidéo|live|direct)|abonnez[- ]vous|abonnez|activez\s+la\s+cloche|"
     r"dans\s+les\s+commentaires|en\s+commentaire|lâchez\s+(vos|un)\s+com|"
