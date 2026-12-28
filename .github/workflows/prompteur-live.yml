@@ -1,0 +1,185 @@
+name: Prompteur (qualité chaîne)
+
+# (28/12/2026) Le script n'est plus écrit par un « petit » rédacteur à part : la transcription part dans le MÊME moteur que
+# les autres lives (OSINT-teleprompter-, mode NotebookLM) : recherche web, valeur ajoutée, français de la rue, un seul
+# sondage, marques 🎬 / 📼, découpe, titre + description, miniature, écrans OBS. Une seule source de règles.
+# Clé Gemini payante absente ou variable IA_MODE = gratuit → ancien rédacteur (prompteur-commun.yml), en réserve.
+on:
+  workflow_call:
+    inputs:
+      langue: { type: string, default: auto }
+      duree: { type: string, default: auto }
+      ia: { type: string, default: qwen3-8b }
+      en_ligne: { type: string, default: auto }
+    secrets:
+      GEMINI_API_KEY: { required: false }
+      GROQ_API_KEY: { required: false }
+      GEMINI_PAYANTE: { required: false }
+
+permissions:
+  contents: write
+
+jobs:
+  choix:
+    runs-on: ubuntu-24.04
+    outputs:
+      moteur: ${{ steps.m.outputs.moteur }}
+    steps:
+      - id: m
+        env:
+          CLE: ${{ secrets.GEMINI_PAYANTE }}
+          IA_MODE: ${{ vars.IA_MODE }}
+          EN_LIGNE: ${{ inputs.en_ligne }}
+        run: |
+          if [ -n "$CLE" ] && [ "${IA_MODE,,}" != "gratuit" ] && [ "$EN_LIGNE" != "non" ]; then echo "moteur=chaine" >> "$GITHUB_OUTPUT"
+          else echo "moteur=reserve" >> "$GITHUB_OUTPUT"; echo "::warning::Pas de clé Gemini payante : ancien rédacteur (qualité inférieure)."; fi
+
+  reserve:
+    needs: choix
+    if: needs.choix.outputs.moteur == 'reserve'
+    uses: ./.github/workflows/prompteur-commun.yml
+    with:
+      langue: ${{ inputs.langue }}
+      duree: ${{ inputs.duree }}
+      ia: ${{ inputs.ia }}
+      en_ligne: ${{ inputs.en_ligne }}
+    secrets: inherit
+    permissions:
+      contents: write
+
+  ecrire:
+    needs: choix
+    if: needs.choix.outputs.moteur == 'chaine'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 250
+    outputs:
+      dossier: ${{ steps.d.outputs.nom }}
+    env:
+      COUT_IA_JSON: /tmp/cout-ia.json
+      GEMINI_PAYANTE: ${{ secrets.GEMINI_PAYANTE }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      YT_API_KEY: ${{ secrets.YT_API_KEY }}
+    steps:
+      - uses: actions/checkout@v5
+      - name: Moteur d'écriture de la chaîne (OSINT-teleprompter-, lecture seule)
+        uses: actions/checkout@v5
+        with: { repository: MaxMcNeil/OSINT-teleprompter-, ref: main, path: osint }
+      - uses: actions/setup-python@v6
+        with: { python-version: "3.12" }
+      - run: pip install -q -r osint/requirements.txt
+      - uses: actions/download-artifact@v4
+        with: { name: travail, path: . }
+      - name: Transcription → matière du script
+        run: python3 matiere.py work osint/NotebookLM
+      - name: Écrire le script (recherche, valeur ajoutée, sondage, découpe, description)
+        timeout-minutes: 235
+        working-directory: osint
+        env:
+          PYTHONUTF8: "1"
+          PYTHONUNBUFFERED: "1"
+          MODE: "📓 NotebookLM"
+          OUT_DIR: prompter
+          REPRENDRE: "non"
+          STYLE: expert
+          DEADLINE_MIN: "55"
+          DEADLINE_AUTO: "1"
+          HARD_STOP_MIN: "60"
+          LLM_CALL_TIMEOUT_S: "240"
+          LANGUE: ${{ inputs.langue }}
+          DUREE_CHOIX: ${{ inputs.duree }}
+        run: |
+          # « auto » = règle de la chaîne (français ≈ 60 min, autres langues ≈ 35)
+          case "$DUREE_CHOIX" in court) D=3 ;; moyen) D=6 ;; long) D=10 ;; tres-long) D=15 ;; *) D=0 ;; esac
+          python -m src.main --style "$STYLE" --duree "$D" --langue "$LANGUE"
+      - name: Vérifier que le script est là
+        id: d
+        run: |
+          P=$(find osint/prompter -mindepth 2 -maxdepth 2 -name script_teleprompter.txt -newer matiere.py | head -1)
+          [ -n "$P" ] || { echo "::error::Aucun script écrit (détail dans l'étape d'écriture)."; exit 1; }
+          echo "nom=$(basename "$(dirname "$P")")" >> "$GITHUB_OUTPUT"
+          mkdir -p sortie && cp -r "$(dirname "$P")"/. sortie/
+          rm -f sortie/donnees.json sortie/sections.json
+          [ ! -f sortie/ECRITURE_INCOMPLETE.txt ] || echo "::warning::Écriture incomplète : voir ECRITURE_INCOMPLETE.txt dans le paquet."
+          echo "Script : $(wc -w < sortie/script_teleprompter.txt) mots" | tee -a "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@v4
+        with: { name: script, path: sortie/, retention-days: 7 }
+
+  ecrans:
+    needs: ecrire
+    runs-on: ubuntu-24.04
+    timeout-minutes: 75
+    continue-on-error: true
+    env:
+      COUT_IA_JSON: /tmp/cout-ia.json
+      GEMINI_PAYANTE: ${{ secrets.GEMINI_PAYANTE }}
+      GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+      GROQ_API_KEY: ${{ secrets.GROQ_API_KEY }}
+      D: osint/prompter/${{ needs.ecrire.outputs.dossier }}
+    steps:
+      - name: Outils War Room (Push-overlay, lecture seule)
+        uses: actions/checkout@v5
+        with: { repository: MaxMcNeil/Push-overlay, ref: main }
+      - uses: actions/download-artifact@v4
+        with: { name: script, path: "osint/prompter/${{ needs.ecrire.outputs.dossier }}" }
+      - uses: actions/setup-node@v5
+        with: { node-version: "22" }
+      - uses: ./.github/actions/setup-media
+      - name: Chrome
+        run: |
+          for c in /usr/bin/google-chrome /usr/bin/google-chrome-stable /usr/bin/chromium; do [ -x "$c" ] && exit 0; done
+          P=$(npx --yes @puppeteer/browsers install chrome@stable --path "$HOME/chrome" | awk '{print $2}' | tail -1)
+          echo "CHROME_PATH=$P" >> "$GITHUB_ENV"
+      - name: Écrans OBS, bandeau titre, miniature, post communauté
+        run: |
+          set -euo pipefail
+          node scripts/osint-ecrans/preparer.mjs "$D"
+          if ! grep -q '"lang": "ar"' output/warroom/warroom.json; then
+            node scripts/warroom/ecran-coupe.mjs "$D/prompteur-ecrans.txt"
+            T=$(sed -n 's/^# //p' "$D/script_annote.md" | head -1)
+            sed -i "1i WAR ROOM VISIBLE — $(printf '%s' "$T" | sed 's/[\/&]/\\&/g')" "$D/prompteur-ecrans.txt"
+            echo "WARROOM_VISIBLE=1" >> "$GITHUB_ENV"; export WARROOM_VISIBLE=1
+          fi
+          node scripts/warroom/clips.mjs || EXPLAINER_WORKERS=1 node scripts/warroom/clips.mjs
+          mkdir -p ecrans
+          (cd output/warroom/ecrans && zip -q -0 -r "$GITHUB_WORKSPACE/ecrans/WarRoom-ecrans.zip" $(ls *.mp4 *.webm 2>/dev/null) $([ -d secours ] && echo secours))
+          cp "$D/prompteur-ecrans.txt" ecrans/
+          M=$(mktemp -d); cp output/warroom/warroom.json "$M/"; cp "$D/description.txt" "$M/youtube.txt"
+          timeout 180 node scripts/warroom/miniature.mjs "$M" || echo "::warning::miniature / bandeau non faits"
+          cp "$M/titre.png" ecrans/ 2>/dev/null || true
+          grep -q '"lang": "ar"' output/warroom/warroom.json || cp "$M/miniature.jpg" ecrans/ 2>/dev/null || true
+      - uses: actions/upload-artifact@v4
+        with: { name: ecrans, path: ecrans/, retention-days: 7 }
+
+  paquet:
+    needs: [ecrire, ecrans]
+    if: always() && needs.ecrire.result == 'success'
+    runs-on: ubuntu-24.04
+    env:
+      GH_TOKEN: ${{ github.token }}
+      N: ${{ needs.ecrire.outputs.dossier }}
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with: { name: script, path: paquet }
+      - uses: actions/download-artifact@v4
+        continue-on-error: true
+        with: { name: ecrans, path: paquet }
+      - name: Release du paquet complet
+        if: github.ref_name == 'main'
+        run: |
+          set -uo pipefail
+          TAG="paquet-$(echo "$N" | tr -c 'A-Za-z0-9_.-' '-' | sed 's/-*$//' | cut -c1-60)-${GITHUB_RUN_ID}"
+          [ -f paquet/WarRoom-ecrans.zip ] || echo "::warning::paquet SANS écrans OBS (voir le job écrans)"
+          gh release create "$TAG" -t "📦 $N" -n "À charger dans le Prompteur : prompteur-ecrans.txt (sinon script_teleprompter.txt). WarRoom-ecrans.zip → dossier War Room du PC. description.txt → titre, description, tags. decoupe.json → repris tout seul par l'après-live." paquet/*
+          gh release view transcriptions >/dev/null 2>&1 || gh release create transcriptions -t "Transcriptions" -n "Transcriptions et textes prompteur"
+          cp paquet/script_teleprompter.txt "${N}_prompteur.txt" && gh release upload transcriptions "${N}_prompteur.txt" --clobber
+          {
+            echo "## ✅ Paquet complet : release $TAG"
+            ls paquet | sed 's/^/- /'
+            echo; echo '```'; head -c 2500 paquet/script_teleprompter.txt; echo; echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Essai sur une branche (aucune release créée)
+        if: github.ref_name != 'main'
+        uses: actions/upload-artifact@v4
+        with: { name: paquet-essai, path: paquet/, retention-days: 3 }

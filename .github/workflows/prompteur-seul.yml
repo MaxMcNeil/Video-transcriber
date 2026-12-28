@@ -15,7 +15,7 @@ on:
         options: [auto, ar, fr, it, en]
         default: auto
       duree:
-        description: "Longueur (auto ≈ 1 min de lecture pour 10 min de vidéo, sans plafond ; court 3 min, moyen 6, long 10, tres-long 15)"
+        description: "Longueur (auto = règle de la chaîne : français ≈ 60 min, autres ≈ 35 ; court 3, moyen 6, long 10, tres-long 15)"
         type: choice
         options: [auto, court, moyen, long, tres-long]
         default: auto
@@ -76,7 +76,7 @@ jobs:
 
   prompteur:
     needs: preparer
-    uses: ./.github/workflows/prompteur-commun.yml
+    uses: ./.github/workflows/prompteur-live.yml
     with:
       langue: ${{ inputs.langue }}
       duree: ${{ inputs.duree }}
