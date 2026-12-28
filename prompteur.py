@@ -330,6 +330,7 @@ STYLE
   En arabe : arabe PARLÉ très simple (عربية محكية بسيطة, comme dans un podcast), jamais littéraire ni bulletin d'informations (jamais « إنّ » en tête, « لقد », « وفي سياق متصل », « تجدر الإشارة إلى »).
 - JE PRENDS POSITION, comme la chaîne : du feu, indignation, ton clivant, inquiétude réelle sur ce qui vient. Jamais le faux équilibre de
   plateau (« d'un côté… de l'autre », « les observateurs », « de nombreux analystes »).
+- {FRANCAIS_DE_RUE}
 - Oral, vivant, comme si j'improvisais. Phrases courtes (20 mots maximum), quelques phrases d'un seul mot.
 - Trois registres mêlés :
   ALARME et INDIGNATION : urgence, « ce qu'on ne vous dit pas », « regardez bien ce qui se passe », conséquences concrètes pour les gens ordinaires ;
@@ -623,6 +624,10 @@ SYS_TRAD = ("Tu es traducteur-adaptateur d'une chaîne YouTube d'actualité choc
             "et naturellement, pour un texte lu à voix haute face caméra.")
 
 
+# 🗣️ (28/12/2026) règle de la chaîne pour le texte lu en français
+FRANCAIS_DE_RUE = "FRANÇAIS DE LA RUE (règle de la chaîne, PRIORITAIRE sur tout exemple de style plus haut). Elle ne vaut que pour le texte EN FRANÇAIS que le présentateur LIT à voix haute (script, prompteur, répliques, relances, sondages) : pas pour les titres, descriptions, tags ni les champs techniques. Le public dit qu'il parle comme un téléjournal : écris comme un gars énervé qui raconte l'affaire à un pote au comptoir. Négation sans « ne » (« c'est pas », « y a rien », « il en a rien à faire ») ; « ça », jamais « cela » ; « y a », « du coup », « bref », « en gros », « franchement », « tenez-vous bien » ; mots de la rue (le fric, le boulot, une magouille, se faire avoir, ça pue) ; phrases courtes et cassées ; questions directes (« Pourquoi ? », « Qui c'est qui paie ? »), jamais d'inversion (« est-il », « peut-on »). Interdits : « selon », « affirme », « indique », « par ailleurs », « en effet », « toutefois », « néanmoins », « cependant », « tandis que », « face à », « alors que les autorités », le passé simple et toute phrase de journal télé. Pour attribuer : « d'après Le Monde », « c'est la police qui le dit ». Inchangé : les faits, noms, chiffres, dates, citations entre guillemets et les précautions juridiques (dites simplement : « pour l'instant c'est pas jugé ») ; pas d'insulte contre une personne nommée ; jamais « nous » ni « on » pour parler de la France."
+
+
 def prompt_traduction(paras, langue, strict=False):
     num = "\n\n".join(f"[[{i}]] {p}" for i, p in enumerate(paras, 1))
     rappel = ("\n- IMPORTANT : AUCUN mot en lettres latines dans la traduction, tous les noms en écriture arabe."
@@ -631,6 +636,7 @@ def prompt_traduction(paras, langue, strict=False):
 - Langage courant, comme on parle vraiment (jamais un présentateur de JT ni un bulletin d'informations) ; garde le ton (colère, alarme, ironie, humour noir), les phrases courtes et le rythme.
 - Traduction fidèle : n'ajoute et ne retire aucun fait, nom, chiffre ou date.
 {consigne_langue(langue)}{rappel}
+- {FRANCAIS_DE_RUE}
 - Garde EXACTEMENT la numérotation [[n]] devant chaque paragraphe : un paragraphe traduit par numéro, rien d'autre, aucun commentaire.
 
 {num}"""
