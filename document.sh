@@ -61,8 +61,13 @@ while [ -z "$langue" ]; do
   read -r -t 60 rep || rep=""; rep="$(printf '%s' "$rep" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')"
   case "$rep" in ""|fr) langue=fr ;; ar|it|en) langue="$rep" ;; *) echo "❓ Tape fr, ar, it ou en." ;; esac
 done
-echo; echo "⏱  Durée de ton commentaire en minutes ? (Entrée = 12)"
-read -r -t 60 duree || duree=""; duree="$(printf '%s' "$duree" | tr -cd '0-9')"; [ -n "$duree" ] || duree=12
+echo; echo "⚡ En SHORT (1 minute, vertical) ?  Entrée = NON (vidéo normale)  ·  o + Entrée = OUI"
+read -r -t 60 rep || rep=""; fmt=(); duree=""
+case "$(printf '%s' "$rep" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in o|oui|y|s|si) fmt=(-f format=short); duree=1 ;; esac
+if [ -z "$duree" ]; then
+  echo; echo "⏱  Durée de ton commentaire en minutes ? (Entrée = 12)"
+  read -r -t 60 duree || duree=""; duree="$(printf '%s' "$duree" | tr -cd '0-9')"; [ -n "$duree" ] || duree=12
+fi
 noms=(); lien=""
 stamp=$(date +%Y%m%d-%H%M); k=0
 while IFS= read -r -u 3 l; do
@@ -86,7 +91,7 @@ avant="$(gh run list -R "$OSINT" -w generate.yml -L 1 --json databaseId -q '.[0]
 id=""
 for i in 1 2 3; do
   if gh workflow run generate.yml -R "$OSINT" -f mode="📄 document à commenter (PDF / photo)" -f video_commentee="$champ" \
-       -f langue="$langue" -f duree="$duree"; then
+       -f langue="$langue" -f duree="$duree" "${fmt[@]}"; then
     for _ in $(seq 1 12); do sleep 5; id="$(gh run list -R "$OSINT" -w generate.yml -L 1 --json databaseId -q '.[0].databaseId' 2>/dev/null)"
       [ -n "$id" ] && [ "$id" != "$avant" ] && break; done
     [ -n "$id" ] && [ "$id" != "$avant" ] && break

@@ -16,6 +16,8 @@ if [ -z "${TFE_MAJ:-}" ] && curl -fsSL -o ~/bin/termux-file-editor.new "$RAW/ter
   rm -f ~/bin/termux-file-editor.new
 fi
 case "$(printf '%s' "$f" | tr '[:upper:]' '[:lower:]')" in
+  *.mp4|*.mov|*.mkv|*.webm|*.3gp)      # vidéo partagée → vidéo à commenter (normal ou Short)
+    VIDEO_PARTAGEE="$f" exec bash ~/bin/termux-url-opener ;;
   *.pdf|*.jpg|*.jpeg|*.png|*.webp|*.heic|*.heif)
     [ -f ~/document.sh ] || curl -fsSL -o ~/document.sh "$RAW/document.sh"
     exec bash ~/document.sh "$f" ;;
