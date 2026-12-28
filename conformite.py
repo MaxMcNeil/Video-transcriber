@@ -47,6 +47,37 @@ def _phrase(p: str) -> tuple[str, int]:
     return "", 1
 
 
+_CITATION = re.compile(r"(«[^»]*»|“[^”]*”|\"[^\"\n]*\")")
+
+
+def _francais(t: str) -> bool:
+    """Texte français ? (jamais touché sinon : « ne » est un vrai mot en italien)"""
+    fr = len(re.findall(r"\b(le|les|des|vous|est|une|pas|qui|dans|pour|je|il|ils|et|rien|mais|sont|ça)\b", t, re.I))
+    autre = len(re.findall(r"\b(che|gli|della|sono|non|the|and|of|is)\b", t, re.I))
+    return fr >= 2 and fr > 2 * autre
+
+
+def _rue(s: str) -> str:
+    s = re.sub(r"\b([Cc])e n['’](?=[a-zàâéèêîôû])", r"\1'", s)
+    s = re.sub(r"\b([Jj])e n(?:e |['’])(?=[aàâeéèêiîouh])", r"\1'", s)
+    s = re.sub(r"\bIl n['’]y a\b", "Y a", s)
+    s = re.sub(r"\bil n['’]y a\b", "y a", s)
+    s = re.sub(r"\bNe (\w)", lambda m: m.group(1).upper(), s)
+    s = re.sub(r"\bne (?=[a-zàâéèêîôûç])", "", s)
+    s = re.sub(r"\bn['’](?!importe|empêche|est-ce)(?=[a-zàâéèêîôû])", "", s)
+    return re.sub(r"\bcela\b", "ça", s).replace("Cela ", "Ça ")
+
+
+def de_rue(texte: str) -> str:
+    """(28/12/2026) Français de la rue GARANTI, sans IA : « ne » retiré, « cela » → « ça ». Citations « » mot pour mot,
+    lignes « ▶ » intactes, textes non français intacts. La consigne donnée à l'IA reste ; ceci rattrape ses oublis."""
+    if not texte or not _francais(texte):
+        return texte
+    return "\n".join(l if l.lstrip().startswith("▶") else
+                     "".join(p if _CITATION.fullmatch(p) else _rue(p) for p in _CITATION.split(l))
+                     for l in texte.split("\n"))
+
+
 def nettoyer(texte: str) -> tuple[str, int]:
     """Texte d'antenne conforme ; nombre de phrases corrigées ou retirées. Les lignes « ▶ » restent telles quelles."""
     if not texte:
@@ -67,7 +98,7 @@ def nettoyer(texte: str) -> tuple[str, int]:
             lignes.append(nouvelle)
     out = "\n".join(lignes)
     out = re.sub(r"\n{3,}", "\n\n", out)
-    return out, n
+    return de_rue(out), n
 
 
 if __name__ == "__main__":    # essais rapides : python -m src.conformite
