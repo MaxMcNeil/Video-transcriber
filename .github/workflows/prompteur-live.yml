@@ -145,7 +145,7 @@ jobs:
           (cd output/warroom/ecrans && zip -q -0 -r "$GITHUB_WORKSPACE/ecrans/WarRoom-ecrans.zip" $(ls *.mp4 *.webm 2>/dev/null) $([ -d secours ] && echo secours))
           cp "$D/prompteur-ecrans.txt" ecrans/
           M=$(mktemp -d); cp output/warroom/warroom.json "$M/"; cp "$D/description.txt" "$M/youtube.txt"
-          timeout 180 node scripts/warroom/miniature.mjs "$M" || echo "::warning::miniature / bandeau non faits"
+          timeout 600 node scripts/warroom/miniature.mjs "$M" || echo "::warning::miniature / bandeau non faits"
           cp "$M/titre.png" ecrans/ 2>/dev/null || true
           grep -q '"lang": "ar"' output/warroom/warroom.json || cp "$M/miniature.jpg" ecrans/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
