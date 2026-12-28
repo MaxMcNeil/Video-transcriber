@@ -146,6 +146,7 @@ jobs:
           cp "$D/prompteur-ecrans.txt" ecrans/
           M=$(mktemp -d); cp output/warroom/warroom.json "$M/"; cp "$D/description.txt" "$M/youtube.txt"
           timeout 600 node scripts/warroom/miniature.mjs "$M" || echo "::warning::miniature / bandeau non faits"
+          [ -f "$M/miniature.jpg" ] || echo "::warning title=CHARTE::Miniature IA absente (quota ou clé payante) : relance plus tard"
           cp "$M/titre.png" ecrans/ 2>/dev/null || true
           grep -q '"lang": "ar"' output/warroom/warroom.json || cp "$M/miniature.jpg" ecrans/ 2>/dev/null || true
       - uses: actions/upload-artifact@v4
