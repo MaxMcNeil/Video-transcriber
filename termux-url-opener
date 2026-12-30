@@ -10,6 +10,7 @@ termux-wake-lock 2>/dev/null || true
 curl -fsSL -o ~/yt2release.sh.new "$RAW/yt2release.sh" && mv ~/yt2release.sh.new ~/yt2release.sh || true
 curl -fsSL -o ~/bin/termux-file-editor.new "$RAW/termux-file-editor" && mv ~/bin/termux-file-editor.new ~/bin/termux-file-editor && chmod +x ~/bin/termux-file-editor || true
 curl -fsSL -o ~/document.sh.new "$RAW/document.sh" && mv ~/document.sh.new ~/document.sh || rm -f ~/document.sh.new   # 📄 document à commenter
+curl -fsSL -o ~/facebook_video.py.new "$RAW/facebook_video.py" && mv ~/facebook_video.py.new ~/facebook_video.py || rm -f ~/facebook_video.py.new   # Facebook
 if [ -z "${YT2R_MAJ:-}" ] && curl -fsSL -o ~/bin/termux-url-opener.new "$RAW/termux-url-opener"; then
   if ! cmp -s ~/bin/termux-url-opener.new ~/bin/termux-url-opener; then
     chmod +x ~/bin/termux-url-opener.new && mv ~/bin/termux-url-opener.new ~/bin/termux-url-opener
@@ -71,20 +72,73 @@ tiktok_sans_connexion() {   # $1 = lien TikTok, $2 = fichier .mp4 à écrire —
   rm -f "$out"; echo "⚠️  Services sans compte indisponibles pour cette vidéo."; return 1
 }
 
-video_du_telephone() {   # $1 = dossier où la copier — quand le lien refuse (TikTok « connexion requise », compte privé…)
-  local d="$1" f
+JOURNAL="$HOME/partage.log"      # la raison exacte du dernier échec (plus besoin de chercher les logs)
+
+est_facebook() { printf '%s' "$1" | grep -qiE '(facebook\.com|fb\.watch|fb\.com)/'; }
+
+recuperer() {   # $1 = lien, $2 = dossier, $3 = hauteur max — télécharge depuis le téléphone, avec tous les secours sans compte
+  local u="$1" d="$2" h="$3" i
+  { echo "=== $(date '+%d/%m %H:%M') $u"; } > "$JOURNAL"
+  if est_facebook "$u" && [ -s ~/facebook_video.py ]; then
+    i="$(timeout 60 python ~/facebook_video.py lien "$u" 2>>"$JOURNAL")"; case "$i" in http*) u="$i" ;; esac
+    LIEN_RESOLU="$u"; [ "$u" = "$1" ] || echo "   (vrai lien Facebook : $u)"
+  fi
+  for i in 1 2; do
+    yt-dlp --js-runtimes node --no-playlist --restrict-filenames --retries 10 \
+      -f "bv*[height<=$h]+ba/b[height<=$h]/bv*+ba/b" --merge-output-format mp4 \
+      -o "$d/%(title).60B-%(id)s.%(ext)s" "$u" 2> >(tee -a "$JOURNAL" >&2) && return 0
+    find "$d" -type f -delete 2>/dev/null      # jamais un morceau de fichier raté pris pour la vidéo
+    [ "$i" = 1 ] || break
+    # Facebook, TikTok, YouTube changent souvent : l'outil est mis à jour, puis on réessaie une fois
+    echo "🔄 Mise à jour de l'outil de téléchargement, puis nouvel essai…"
+    pip install -q -U "yt-dlp[default]" >>"$JOURNAL" 2>&1 || break
+  done
+  if est_facebook "$u" && [ -s ~/facebook_video.py ]; then
+    echo "↪  Autre méthode pour Facebook (lecteur public, sans compte)…"
+    python ~/facebook_video.py telecharger "$u" "$d/facebook-$(date +%Y%m%d-%H%M%S).mp4" 2>&1 | tee -a "$JOURNAL"
+    [ "${PIPESTATUS[0]}" = 0 ] && return 0
+  fi
+  tiktok_sans_connexion "$u" "$d/tiktok-$(date +%H%M%S).mp4" && return 0
+  return 1
+}
+
+raison() {      # la dernière erreur, en une ligne, copiée dans le presse-papiers si possible
+  local r; r="$(grep -iE 'error|🔒|⚠️' "$JOURNAL" 2>/dev/null | tail -n1 | cut -c1-300)"
+  echo "   Raison : ${r:-inconnue}"
+  echo "   (détails gardés dans Termux : cat ~/partage.log)"
+  command -v termux-clipboard-set >/dev/null && printf '%s' "$(tail -c 1500 "$JOURNAL")" | timeout 5 termux-clipboard-set 2>/dev/null \
+    && echo "   (copiés aussi : tu peux les coller dans la tchat)"
+  return 0
+}
+
+video_du_telephone() {   # $1 = dossier où la copier, $2 = lien — 0 : vidéo du téléphone prise · 2 : laisser GitHub essayer · 1 : abandon
+  local d="$1" f="" x t z bt=0 lim rep
   echo
-  echo "🔒 Cette vidéo ne se télécharge pas par son lien (TikTok exige d'être connecté pour la voir)."
-  echo "   ➜ Dans TikTok : Partager → « Enregistrer la vidéo » (elle va dans ta galerie),"
-  echo "     puis reviens ICI et appuie sur Entrée (x + Entrée = abandonner)."
-  read -r -t 600 rep || rep=x
-  [ "$(printf '%s' "$rep" | tr -d '[:space:]' | tr 'X' 'x')" = x ] && return 1
+  echo "🔒 Cette vidéo ne se télécharge pas par son lien depuis le téléphone."
+  raison
+  echo
+  if est_facebook "$2"; then
+    echo "   ➜ Ouvre-la dans Facebook et fais un ENREGISTREMENT D'ÉCRAN (avec le son), ou « Enregistrer » si Facebook le propose,"
+  else
+    echo "   ➜ Dans l'appli : Partager → « Enregistrer la vidéo » (elle va dans ta galerie), ou un enregistrement d'écran,"
+  fi
+  echo "     puis reviens ICI et appuie sur Entrée."
+  echo "   ➜ ou  g + Entrée = laisser GitHub essayer avec le lien   ·   x + Entrée = abandonner"
+  read -r -t 600 rep || rep=g
+  case "$(printf '%s' "$rep" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in x) return 1 ;; g) return 2 ;; esac
   [ -d ~/storage/shared ] || termux-setup-storage
-  # la vidéo la plus RÉCENTE enregistrée sur le téléphone (dernières 30 min), où que l'appli l'ait rangée
-  f="$(find ~/storage/shared/DCIM ~/storage/shared/Movies ~/storage/shared/Download ~/storage/shared/Pictures \
-        -maxdepth 3 -type f -iregex '.*\.\(mp4\|mov\|webm\|mkv\|3gp\)' -mmin -30 -size +200k -printf '%T@ %p\n' 2>/dev/null \
-        | sort -rn | head -1 | cut -d' ' -f2-)"
-  [ -n "$f" ] || { echo "❌ Aucune vidéo enregistrée dans les 30 dernières minutes sur le téléphone."; return 1; }
+  # la vidéo la plus RÉCENTE (dernières 30 min), où que l'appli l'ait rangée — sans « find » : celui de certains
+  # téléphones ne voit rien dans le stockage partagé
+  lim=$(( $(date +%s) - 1800 ))
+  shopt -s nullglob nocaseglob
+  for x in DCIM Movies Download Pictures; do
+    for t in ~/storage/shared/$x/*.{mp4,mov,webm,mkv,3gp} ~/storage/shared/$x/*/*.{mp4,mov,webm,mkv,3gp} ~/storage/shared/$x/*/*/*.{mp4,mov,webm,mkv,3gp}; do
+      z=$(stat -c '%s %Y' "$t" 2>/dev/null) || continue
+      [ "${z% *}" -gt 200000 ] && [ "${z#* }" -ge "$lim" ] && [ "${z#* }" -gt "$bt" ] && { f="$t"; bt="${z#* }"; }
+    done
+  done
+  shopt -u nullglob nocaseglob
+  [ -n "$f" ] || { echo "❌ Aucune vidéo enregistrée dans les 30 dernières minutes → GitHub essaie avec le lien."; return 2; }
   echo "📱 Vidéo trouvée : $(basename "$f") ($(du -h "$f" | cut -f1))"
   local b; b="$(basename "${f%.*}" | tr -c 'A-Za-z0-9._-' '_' | sed 's/_*$//')"
   mkdir -p "$d" && cp "$f" "$d/${b:-video}.mp4" || return 1
@@ -124,7 +178,7 @@ commenter() {   # $1 = lien de la vidéo à commenter
     case "$rep" in ""|fr) langue=fr ;; ar|it|en) langue="$rep" ;; *) echo "❓ Tape fr, ar, it ou en." ;; esac
   done
   echo
-  local court="" fmt=()
+  local court="" fmt=() sur_github="" LIEN_RESOLU=""
   echo "⚡ En SHORT (1 minute, vertical) ?  Entrée = NON (vidéo normale)  ·  o + Entrée = OUI"
   read -r -t 60 rep || rep=""
   case "$(printf '%s' "$rep" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in o|oui|y|s|si) court=1; fmt=(-f format=short) ;; esac
@@ -142,12 +196,17 @@ commenter() {   # $1 = lien de la vidéo à commenter
   echo "📥 Téléchargement de la vidéo…"
   if [ -f "$url" ]; then      # fichier vidéo partagé directement (galerie, téléchargement…)
     cp "$url" "$W/$(basename "${url%.*}" | tr -c 'A-Za-z0-9._-' '_' | sed 's/_*$//' | cut -c1-60).mp4"
-  elif ! yt-dlp --js-runtimes node --no-playlist --restrict-filenames --retries 10 \
-       -f "bv*[height<=720]+ba/b[height<=720]/bv*+ba/b" --merge-output-format mp4 \
-       -o "$W/%(title).60B-%(id)s.%(ext)s" "$url"; then
-    # YouTube : comportement d'origine (erreur) ; autres sites (TikTok…) : service sans compte, puis vidéo du téléphone
-    { ! printf '%s' "$1" | grep -qiE 'youtu\.?be' && { tiktok_sans_connexion "$1" "$W/tiktok-$(date +%H%M%S).mp4" || video_du_telephone "$W"; }; } || { echo "❌ Téléchargement impossible (lien privé, supprimé, ou non pris en charge)."; read -r -t 60 _ || true; return 1; }
+  elif ! recuperer "$url" "$W" 720; then
+    if printf '%s' "$1" | grep -qiE 'youtu\.?be'; then
+      echo "❌ Téléchargement impossible (lien privé, supprimé, ou non pris en charge)."; raison; read -r -t 60 _ || true; return 1
+    fi
+    video_du_telephone "$W" "$1"
+    case $? in 0) ;; 2) sur_github=1 ;; *) echo "Abandonné : rien n'a été lancé."; read -r -t 30 _ || true; return 1 ;; esac
   fi
+  if [ -n "$sur_github" ]; then      # GitHub télécharge lui-même à partir du lien et dépose la vidéo dans Drive
+    nom="${LIEN_RESOLU:-$url}"; rm -rf "$W"
+    echo "↪  GitHub va la télécharger lui-même : $nom"
+  else
   nom="$(basename "$(find "$W" -type f -name '*.mp4' | head -n1)")"
   [ -n "$nom" ] || { echo "❌ Aucune vidéo téléchargée."; read -r -t 60 _ || true; return 1; }
   case "$(printf '%s' "$nom" | tr '[:upper:]' '[:lower:]')" in moi*) mv "$W/$nom" "$W/video-$nom"; nom="video-$nom" ;; esac
@@ -179,6 +238,7 @@ print(c[0]["format_id"] if len(langs) > 1 and c and t not in orig else "")' "$la
     fi
   fi
   rm -rf "$W"
+  fi
   # le prompteur en mode commentaire, sur CETTE vidéo (jamais une autre du dossier)
   echo "🚀 Lancement du prompteur (mode commentaire, script en $langue, ≈ $duree min)…"
   avant="$(gh run list -R "$OSINT" -w generate.yml -L 1 --json databaseId -q '.[0].databaseId' 2>/dev/null)"
@@ -272,17 +332,17 @@ traduire() {    # $1 = lien de la vidéo à traduire → Translate-video- (voix 
   rm -rf "$T" && mkdir -p "$T"
   echo
   echo "📥 Téléchargement de la vidéo…"
-  if ! yt-dlp --js-runtimes node --no-playlist --restrict-filenames --retries 10 \
-       -f "bv*[height<=1080]+ba/b[height<=1080]/bv*+ba/b" --merge-output-format mp4 \
-       -o "$T/%(title).60B-%(id)s.%(ext)s" "$url"; then
+  LIEN_RESOLU=""
+  if ! recuperer "$url" "$T" 1080; then
     if printf '%s' "$url" | grep -qiE 'youtu\.?be'; then
-      echo "❌ Téléchargement impossible (lien privé, supprimé, ou non pris en charge)."
+      echo "❌ Téléchargement impossible (lien privé, supprimé, ou non pris en charge)."; raison
       read -r -t 60 _ || true; return 1
     fi
     # TikTok, Instagram, X… : la vidéo enregistrée sur le téléphone (connexion requise), sinon GitHub à partir du lien
-    if tiktok_sans_connexion "$url" "$T/tiktok-$(date +%H%M%S).mp4" || video_du_telephone "$T"; then
-      :
-    else
+    video_du_telephone "$T" "$url"; rc=$?
+    [ "$rc" = 1 ] && { echo "Abandonné : rien n'a été lancé."; read -r -t 30 _ || true; return 1; }
+    if [ "$rc" = 2 ]; then
+    url="${LIEN_RESOLU:-$url}"
     echo "↪  GitHub va essayer de la télécharger lui-même (protection anti-robot ; échoue si TikTok exige une connexion)."
     if gh workflow run translate.yml -R "$DEPOT" -f tag="$TAG" -f fichier="$url" -f langues="$langues" -f voix="$voix" -f sous_titres="$sous"; then
       echo "✅ Traduction lancée : https://github.com/$DEPOT/actions/workflows/translate.yml"
