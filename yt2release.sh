@@ -93,15 +93,23 @@ for URL in "$@"; do
   n=$((n + 1))
   rm -rf "$TMP" && mkdir -p "$TMP"
   echo "[$n/$#] Téléchargement de l'audio : $URL"
+  # Facebook : les liens courts de l'appli (« /share/r/… ») ne sont pas reconnus → vrai lien d'abord
+  FB=""; if printf '%s' "$URL" | grep -qiE '(facebook\.com|fb\.watch|fb\.com)/'; then
+    [ -s ~/facebook_video.py ] || curl -fsSL -o ~/facebook_video.py "https://raw.githubusercontent.com/$REPO/main/facebook_video.py" || true
+    FB=1; v="$(timeout 60 python ~/facebook_video.py lien "$URL" 2>/dev/null)"; case "$v" in http*) URL="$v" ;; esac
+  fi
   if ! yt-dlp --js-runtimes node --no-playlist --restrict-filenames \
        -f "bestaudio[ext=m4a]/bestaudio/best" --retries 10 \
        -o "$TMP/yt-%(title).50B-%(id)s.%(ext)s" "$URL"; then
-    if tiktok_sans_connexion "$URL" "$TMP/tiktok-$(date +%H%M%S)-$n.mp4"; then
+    if [ -n "$FB" ] && python ~/facebook_video.py telecharger "$URL" "$TMP/facebook-$(date +%H%M%S)-$n.mp4"; then
+      ok_tiktok=1
+    elif tiktok_sans_connexion "$URL" "$TMP/tiktok-$(date +%H%M%S)-$n.mp4"; then
       ok_tiktok=1   # récupérée sans compte : envoyée comme un fichier, plus bas
     elif ! printf '%s' "$URL" | grep -qiE 'youtu\.?be'; then
       # TikTok, Instagram, X… : le téléphone ne sait pas (protection anti-robot) ; GitHub, lui, sait → le LIEN part tel quel
       echo "↪  Téléchargement impossible sur le téléphone : GitHub le fera lui-même (lien transmis)."
-      noms+=("$(printf '%s' "$URL" | sed -E 's/[?#].*//')")
+      # (Facebook « watch/?v=123 » : le numéro est APRÈS le « ? », il ne faut surtout pas le couper)
+      noms+=("$([ -n "$FB" ] && printf '%s' "$URL" || printf '%s' "$URL" | sed -E 's/[?#].*//')")
     else
       echo "⚠️  Échec pour ce lien, je passe au suivant."
     fi
