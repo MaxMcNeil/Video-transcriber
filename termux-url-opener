@@ -190,6 +190,28 @@ commenter() {   # $1 = lien de la vidéo à commenter
     read -r -t 60 duree || duree=""
     duree="$(printf '%s' "$duree" | tr -cd '0-9')"; [ -n "$duree" ] || duree=15
   fi
+  # ⚔ 2e vidéo à confronter (facultatif) : la 1re reste le fil conducteur, la 2e lui répond point par point
+  local url2="" nom2="" W2="$HOME/.commentaire2" clip=""
+  lien_de() { printf '%s' "$1" | grep -oE 'https?://[^[:space:]<>"]+' | sed -E 's/[).,;:!?»”"]+$//' | grep -viE 'tiktok\.com/(tiktoklite|download|app)\b' | head -n1; }
+  clip="$(command -v termux-clipboard-get >/dev/null && timeout 4 termux-clipboard-get 2>/dev/null || true)"; clip="$(lien_de "$clip")"
+  printf '%s' "$clip" | grep -qiE 'youtu\.?be|tiktok\.com|instagram\.com|facebook\.com|fb\.watch|x\.com|twitter\.com|dailymotion|vimeo' || clip=""
+  [ "$clip" = "$1" ] && clip=""
+  echo
+  echo "⚔  Une 2e VIDÉO à confronter à celle-ci ?  (contradiction, même personne qui se contredit, celui qu'on accuse, preuve…)"
+  echo "   Entrée = NON (une seule vidéo, comme d'habitude)"
+  echo "   Sinon : copie le lien de la 2e vidéo dans son appli, reviens ici, appui long → Coller, puis Entrée"
+  [ -n "$clip" ] && echo "   📋 Lien déjà copié : $clip  →  o + Entrée = c'est elle"
+  while :; do
+    read -r -t 240 rep || rep=""
+    case "$(printf '%s' "$rep" | tr -d '[:space:]' | tr '[:upper:]' '[:lower:]')" in
+      ""|n|non) break ;;
+      o|oui|c) [ -n "$clip" ] && { url2="$clip"; break; } ;;
+    esac
+    url2="$(lien_de "$rep")"
+    if [ -n "$url2" ] && [ "$url2" != "$1" ]; then break; fi
+    url2=""; echo "❓ Colle le lien de la 2e vidéo (il commence par https://), ou Entrée pour continuer avec une seule."
+  done
+  [ -n "$url2" ] && echo "⚔  Les deux vidéos seront croisées. 2e vidéo : $url2"
   # téléchargement depuis le téléphone (720p max : assez pour la moitié de l'écran, envoi rapide)
   rm -rf "$W" && mkdir -p "$W"
   echo
@@ -238,6 +260,25 @@ print(c[0]["format_id"] if len(langs) > 1 and c and t not in orig else "")' "$la
     fi
   fi
   rm -rf "$W"
+  fi
+  # ⚔ la 2e vidéo va dans un AUTRE dossier Drive (« montage-joints-croise ») : le Montage ne la prend jamais telle quelle
+  if [ -n "$url2" ]; then
+    rm -rf "$W2" && mkdir -p "$W2"
+    echo; echo "📥 Téléchargement de la 2e vidéo…"
+    if ! recuperer "$url2" "$W2" 720; then
+      video_du_telephone "$W2" "$url2"
+      case $? in 0) ;; 2) nom2="$url2" ;; *) echo "Abandonné : rien n'a été lancé."; read -r -t 30 _ || true; return 1 ;; esac
+    fi
+    if [ -z "$nom2" ]; then
+      nom2="$(basename "$(find "$W2" -type f -name '*.mp4' | head -n1)")"
+      [ -n "$nom2" ] || { echo "❌ 2e vidéo non téléchargée : rien n'a été lancé. Partage la 1re vidéo à nouveau."; read -r -t 60 _ || true; return 1; }
+      echo "☁️  Dépôt de la 2e vidéo dans ton Drive « montage-joints-croise » : $nom2 ($(du -h "$W2/$nom2" | cut -f1))"
+      for i in 1 2 3; do rclone copyto "$W2/$nom2" "$rem:montage-joints-croise/$nom2" --retries 3 -q && break; echo "⚠️  Envoi interrompu (essai $i/3), nouvel essai…"; sleep 10; done
+      [ -n "$(rclone lsf "$rem:montage-joints-croise/$nom2" 2>/dev/null)" ] \
+        || { echo "❌ La 2e vidéo n'a pas pu être déposée dans Drive (connexion ?). Partage la 1re à nouveau."; read -r -t 60 _ || true; return 1; }
+    fi
+    rm -rf "$W2"
+    fmt+=(-f video_2="$nom2")
   fi
   # le prompteur en mode commentaire, sur CETTE vidéo (jamais une autre du dossier)
   echo "🚀 Lancement du prompteur (mode commentaire, script en $langue, ≈ $duree min)…"
