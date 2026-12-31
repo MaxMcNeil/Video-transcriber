@@ -18,6 +18,8 @@ import time
 import urllib.error
 import urllib.request
 
+import ouverture
+
 ICI = os.path.dirname(os.path.abspath(__file__))
 PORT = 8088
 CTX = 24576
@@ -315,8 +317,9 @@ QUI PARLE
 
 STRUCTURE D'UN LIVE YOUTUBE (rétention maximale ; les spectateurs arrivent en cours de route)
 {f"0. Le texte s'ouvrira sur cette citation, déjà écrite automatiquement (NE LA RÉÉCRIS PAS) : « {citation[0]} » — {citation[1]}. Ta toute première phrase rebondit dessus pour lancer le hook." if citation else ""}
-1. COLD OPEN, 30 secondes : HOOK ULTRA-CHOC de 2 à 4 phrases construit sur l'ANGLE, le fait le plus alarmant ou scandaleux, une conséquence directe pour le public. Indignation et inquiétude immédiates. Termine par un TEASER de la bombe finale (la révélation la plus grave) sans la dévoiler : « Et ce que je vais vous révéler à la fin est encore pire. » Jamais de « bonjour » avant le hook.
-2. Salutation très courte, puis la PROMESSE, dite avec tes mots (jamais une formule de télé) : combien de révélations, et que la dernière est la plus grave.
+1. COLD OPEN, 30 secondes : HOOK ULTRA-CHOC de 2 à 4 phrases construit sur l'ANGLE, le fait le plus alarmant ou scandaleux, une conséquence directe pour le public. Indignation et inquiétude immédiates. Termine par un TEASER de la bombe finale (la révélation la plus grave) sans la dévoiler : « Et ce que je vais vous révéler à la fin est encore pire. » Aucun « bonjour ».
+{ouverture.REGLE}
+2. APRÈS le 1er segment seulement (donc après 1 min 30) : une salutation de quelques mots, puis la PROMESSE, dite avec tes mots (jamais une formule de télé) : combien de révélations restent, et que la dernière est la plus grave.
 3. UN SEGMENT PAR RÉVÉLATION, dans cet ordre « démarrer fort, finir encore plus fort » : D'ABORD la 2e révélation la plus explosive (pour accrocher tout de suite), PUIS les autres en montée d'intensité, et la BOMBE (la plus grave) seulement À LA FIN. Aucun segment faible au début. Chaque segment : mini-hook d'ouverture, les faits, CE QUE VOUS NE SAVIEZ PAS (au moins deux éléments de la fiche que le public ignore probablement : rubriques PEU CONNU, HISTORIQUE), COMMENT ON EN EST ARRIVÉ LÀ (récit daté, raconté comme une enquête où chaque phrase apprend quelque chose, jamais un cours), le DÉCRYPTAGE STRATÉGIQUE (le mécanisme, qui gagne, qui paie, ce que chaque acteur cherche vraiment, le lien avec les autres révélations), une punchline d'humour noir, puis UNE question ouverte et précise au chat (« Dites-moi dans le chat : … »). Une relance toutes les 4 à 6 phrases.
 4. JAMAIS de récapitulatif « pour ceux qui arrivent » ni « vous arrivez ? » (le bandeau à l'écran dit déjà le sujet) ; à la place, dans chaque segment, au moins un PARALLÈLE HISTORIQUE sûr (daté, vérifiable, jamais inventé), récent ou ancien, et ce qu'il apprend sur la suite. Jamais « likez », « partagez », ni « tapez X si… » : seulement des questions ouvertes.
 5. Avant la chute : LE SCÉNARIO DE LA SUITE, présenté clairement comme mon analyse (« mon pari », « le scénario le plus probable », « si rien ne change ») et jamais comme un fait, sous une forme qui ne sonne pas comme une fiche (une échéance, ce que le précédent historique laisse prévoir, qui va payer, ce que personne ne fera) — jamais la formule « deux scénarios… le signe à surveiller » plaquée, suivi d'une QUESTION OUVERTE au public (« Et vous, lequel de ces scénarios vous paraît le plus probable, et pourquoi ? »).
@@ -1001,6 +1004,17 @@ def main():
                 log(f"Conformité : {n_conf} phrase(s) retirée(s) ou raccourcie(s)")
         except Exception as e:  # noqa: BLE001
             log(f"Conformité ignorée ({str(e)[:60]})")
+        try:      # ⏱ les 90 premières secondes (01/01/2027) : phrases d'installation retirées du début, défauts signalés
+            debut, suite_, n_ = [], [], 0
+            for p_ in texte.strip().split("\n\n"):
+                (debut if n_ < 200 else suite_).append(p_)
+                n_ += len(p_.split())
+            propre_ = ouverture.sans_installation("\n\n".join(debut), langue)
+            texte = "\n\n".join([propre_] + suite_).strip() + "\n"
+            for k_ in ouverture.rapport(texte, langue):
+                avertir(f"90 premières secondes : {k_}")
+        except Exception as e:  # noqa: BLE001 - jamais bloquant
+            log(f"Contrôle des 90 premières secondes ignoré ({str(e)[:60]})")
         if citation:                                   # citation d'ouverture, mot pour mot
             variantes = [_norm(v) for v in citation[2] if len(_norm(v)) >= 12]
             paras = [p for p in texte.strip().split("\n\n") if not any(v in _norm(p) for v in variantes)]
