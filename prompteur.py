@@ -19,6 +19,7 @@ import urllib.error
 import urllib.request
 
 import ouverture
+import passages
 
 ICI = os.path.dirname(os.path.abspath(__file__))
 PORT = 8088
@@ -302,6 +303,43 @@ def consigne_langue(langue):
 # (27/12/2026) ancien appel « abonnez-vous / activez la cloche » supprimé : règle de la chaîne, jamais d'invites de ce genre
 
 
+def renforcer(srv, conf, texte, fiche, langue):
+    """🔥 PASSAGES FORTS (01/01/2027, même règle que OSINT et War Room) : ouverture, début de chaque partie et conclusion notés, réécrits s'ils
+    sont mous, jugés fidèles à la fiche. Jamais bloquant ; 2 à 4 appels."""
+    try:
+        P = [p for p in texte.strip().split("\n\n") if p.strip()]
+        if len(P) < 3:
+            return texte
+        items, n, k = [], 0, 0
+        while k < len(P) - 1 and n < 200:            # ≈ 80 premières secondes, paragraphes entiers
+            n += len(P[k].split())
+            k += 1
+        items.append({"id": "OUVERTURE", "type": "ouverture", "texte": "\n\n".join(P[:k]), "apres": P[k]})
+        for i in range(k, len(P) - 1):
+            ph = passages.phrases(P[i])
+            if len(ph) >= 5 and len(P[i].split()) >= 70 and len(items) < 12:
+                items.append({"id": f"PARTIE-{i}", "type": "dossier", "texte": " ".join(ph[:2]), "avant": P[i - 1], "apres": " ".join(ph[2:])})
+        items.append({"id": "CONCLUSION", "type": "conclusion", "texte": P[-1], "avant": P[-2]})
+
+        def demander(p):
+            rep, _ = srv.chat("Tu réponds uniquement en JSON valide.", [{"role": "user", "content": p}], 12000, conf["extraction"])
+            m = re.search(r"\{.*\}", str(rep), re.S)
+            return json.loads(m.group(0)) if m else None
+        R = passages.ameliorer(items, LANGUE[langue].split(" (")[0], "FICHE (faits) :\n" + str(fiche)[:60000] + "\n\nTEXTE :\n" + texte, demander, log)
+        for cle, v in R.items():
+            if cle.startswith("PARTIE-"):
+                i = int(cle.split("-")[1])
+                P[i] = " ".join([v["texte"]] + passages.phrases(P[i])[2:])
+        if "CONCLUSION" in R:
+            P[-1] = R["CONCLUSION"]["texte"]
+        if "OUVERTURE" in R:
+            P[:k] = [R["OUVERTURE"]["texte"]]
+        return "\n\n".join(P)
+    except Exception as e:  # noqa: BLE001 - jamais bloquant
+        log(f"Passages forts ignorés ({str(e)[:80]})")
+        return texte
+
+
 def prompt_ecriture(fiche, nb_sources, langue, mots, chaine, citation=None):
     chaine_txt = f" de la chaîne « {chaine} »" if chaine else ""
     chaine_cta = f" à « {chaine} »" if chaine else ""
@@ -319,6 +357,7 @@ STRUCTURE D'UN LIVE YOUTUBE (rétention maximale ; les spectateurs arrivent en c
 {f"0. Le texte s'ouvrira sur cette citation, déjà écrite automatiquement (NE LA RÉÉCRIS PAS) : « {citation[0]} » — {citation[1]}. Ta toute première phrase rebondit dessus pour lancer le hook." if citation else ""}
 1. COLD OPEN, 30 secondes : HOOK ULTRA-CHOC de 2 à 4 phrases construit sur l'ANGLE, le fait le plus alarmant ou scandaleux, une conséquence directe pour le public. Indignation et inquiétude immédiates. Termine par un TEASER de la bombe finale (la révélation la plus grave) sans la dévoiler : « Et ce que je vais vous révéler à la fin est encore pire. » Aucun « bonjour ».
 {ouverture.REGLE}
+{passages.REGLE}
 2. APRÈS le 1er segment seulement (donc après 1 min 30) : une salutation de quelques mots, puis la PROMESSE, dite avec tes mots (jamais une formule de télé) : combien de révélations restent, et que la dernière est la plus grave.
 3. UN SEGMENT PAR RÉVÉLATION, dans cet ordre « démarrer fort, finir encore plus fort » : D'ABORD la 2e révélation la plus explosive (pour accrocher tout de suite), PUIS les autres en montée d'intensité, et la BOMBE (la plus grave) seulement À LA FIN. Aucun segment faible au début. Chaque segment : mini-hook d'ouverture, les faits, CE QUE VOUS NE SAVIEZ PAS (au moins deux éléments de la fiche que le public ignore probablement : rubriques PEU CONNU, HISTORIQUE), COMMENT ON EN EST ARRIVÉ LÀ (récit daté, raconté comme une enquête où chaque phrase apprend quelque chose, jamais un cours), le DÉCRYPTAGE STRATÉGIQUE (le mécanisme, qui gagne, qui paie, ce que chaque acteur cherche vraiment, le lien avec les autres révélations), une punchline d'humour noir, puis UNE question ouverte et précise au chat (« Dites-moi dans le chat : … »). Une relance toutes les 4 à 6 phrases.
 4. JAMAIS de récapitulatif « pour ceux qui arrivent » ni « vous arrivez ? » (le bandeau à l'écran dit déjà le sujet) ; à la place, dans chaque segment, au moins un PARALLÈLE HISTORIQUE sûr (daté, vérifiable, jamais inventé), récent ou ancien, et ce qu'il apprend sur la suite. Jamais « likez », « partagez », ni « tapez X si… » : seulement des questions ouvertes.
@@ -1079,6 +1118,7 @@ def main():
                 texte = developper(api, conf_api, texte, fiche, langue, mots) if mots <= 3000 else \
                     completer(api, conf_api, texte, fiche, langue, mots)
             texte = polir(api, conf_api, texte, langue)
+            texte = renforcer(api, conf_api, texte, fiche, langue)
             n = compter_mots(texte)
             pb = defauts(texte, langue, mots, chaine)
             if not pb:
