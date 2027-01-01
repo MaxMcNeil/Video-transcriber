@@ -175,7 +175,7 @@ Pour CHAQUE passage : "note" de 0 à 10 du texte ACTUEL, sans indulgence (10 = i
 Note de {SEUIL} ou plus : rien d'autre à donner, SAUF un "titre" corrigé si le TITRE actuel dit plus que le script. Sinon, réécris-le en {nom_langue} selon la règle :
 - MÊMES faits. Tu peux remonter un fait, un chiffre ou une scène pris dans le SCRIPT ci-dessous, mais RIEN qui n'y soit pas : aucun chiffre, nom, date, lien ou
   citation ajouté. Un chiffre est repris avec ce qu'il mesure vraiment (« imposable en totalité » n'est pas « taxé à 100 % » ; un risque n'est pas une certitude) ;
-- toutes les attributions et réserves restent (« selon… », « d'après… », « rien n'est jugé », « pas confirmé ») ; une accusation n'est jamais durcie ;
+- toutes les attributions et réserves restent (« selon… », « d'après… », « rien n'est jugé », « pas confirmé »), dites une seule fois ; une accusation contre une personne PAS condamnée n'est jamais durcie en culpabilité, mais le TON, lui, peut être aussi dur que tu veux ; une personne condamnée est nommée pour ce qu'elle est ;
 - ne retire jamais un fait parce qu'il te semble douteux, faux ou choquant : l'auteur le garde et le traite lui-même à l'antenne ;
 - le même « je », le même niveau de langue ; aucune salutation, aucun « abonnez-vous » ; jamais « nous / notre / nos » ;
 - s'enchaîne naturellement avec ce qui est dit juste avant et juste après, sans répéter mot pour mot la suite ;
@@ -198,7 +198,7 @@ Réponds UNIQUEMENT en JSON : {{"passages": [{{"id": "…", "note": 0, "texte": 
 def _juger(paires, nom_langue, source, ask):
     p = f"""Tu es à la fois vérificateur de faits et spectateur pressé. On a réécrit des passages d'un script en {nom_langue}. Compare chaque NOUVEAU TEXTE à l'ancien et au SCRIPT.
 "fidele" = false si le nouveau texte, titre, fin ou une phrase remplacée dit PLUS que le script : chiffre qui ne mesure plus la même chose, risque devenu certitude, lien de
-cause ajouté, réserve ou attribution perdue, accusation durcie, fait absent du script ; ou si la suite devient incohérente ou répétée. Explique en une phrase dans "probleme".
+cause ajouté, réserve ou attribution perdue, personne non condamnée présentée comme coupable, fait absent du script ; ou si la suite devient incohérente ou répétée. Explique en une phrase dans "probleme".
 "avant" et "apres" : note de 0 à 10 selon cette règle, sans indulgence :
 {REGLE}
 
