@@ -25,7 +25,8 @@ INVITE = re.compile(
 ARRIVE = re.compile(r"(pour\s+ceux\s+qui\s+(viennent\s+d['’]arriver|arrivent|nous\s+rejoignent|vous\s+rejoignent)|vous\s+arrivez\s*\?|"
                     r"vous\s+venez\s+d['’]arriver|je\s+le\s+redis\s+pour\s+ceux|for\s+those\s+just\s+joining|لمن\s+(وصل|انضم)\s+(للتو|الآن))",
                     re.I)
-_PHRASES = re.compile(r"[^.!?…؟]+(?:[.!?…؟]+[»”\"]?|$)", re.S)
+# un point DANS un nombre (49.3), un site (lemonde.fr) ou un sigle (U.S.A) ne finit pas une phrase
+_PHRASES = re.compile(r"(?:[^.!?…؟]|(?<=\d)\.(?=\d)|(?<=\w)\.(?=[a-zà-ÿ])|(?<=\b[A-Z])\.(?=[A-Z]))+(?:[.!?…؟]+[»”\"]?|$)", re.S)
 
 
 def _phrase(p: str) -> tuple[str, int]:
